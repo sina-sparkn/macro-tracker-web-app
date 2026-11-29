@@ -7,7 +7,7 @@ export default async function handler(req: any, res: any) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
-    const tlRes = await fetch("https://api.tetherland.com/currencies", {
+    const tlRes = await fetch("https://api.tetherland.ir/currencies", {
       signal: controller.signal,
       headers: { Accept: "application/json" }
     });
