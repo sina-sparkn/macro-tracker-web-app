@@ -339,6 +339,7 @@ export default function App() {
     carbsGoal: 250,
     fatGoal: 65,
     sodiumGoal: 2300,
+    waterGoalGlasses: 8,
     language: getInitialLang(),
     currency: "IRT",
     dailyBudgetToman: 1800000,
@@ -581,7 +582,10 @@ export default function App() {
             bmr: typeof parsed.bmr === "number" ? parsed.bmr : undefined,
             tdee: typeof parsed.tdee === "number" ? parsed.tdee : undefined,
             fiberGoal: typeof parsed.fiberGoal === "number" ? parsed.fiberGoal : undefined,
-            waterGoalGlasses: typeof parsed.waterGoalGlasses === "number" ? parsed.waterGoalGlasses : undefined,
+            waterGoalGlasses:
+              typeof parsed.waterGoalGlasses === "number"
+                ? Math.min(10, Math.max(1, Math.round(parsed.waterGoalGlasses)))
+                : DEFAULT_USER_PROFILE.waterGoalGlasses,
             onboardingCompleted: parsed.onboardingCompleted === true
           }));
         }

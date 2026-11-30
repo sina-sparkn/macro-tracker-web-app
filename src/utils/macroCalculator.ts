@@ -236,7 +236,7 @@ export function calculateMacroDistribution(
   const carbsPct = Math.round((carbsKcal / denom) * 100);
   const fatPct = Math.max(0, 100 - proteinPct - carbsPct);
 
-  // Hydration: ~33ml per kg, converted to 250ml glasses (clamped 6 - 16)
+  // Hydration: ~33ml per kg, converted to 250ml glasses (clamped 6 - 10)
   const activityWaterBonus =
     biometrics.activityLevel === "active"
       ? 2
@@ -246,7 +246,7 @@ export function calculateMacroDistribution(
   const waterGlasses = clamp(
     Math.round((safeWeight * 33) / 250) + activityWaterBonus,
     6,
-    16
+    10
   );
 
   // Dietary fiber: ~14g per 1,000 kcal (Institute of Medicine), slightly lower on strict keto

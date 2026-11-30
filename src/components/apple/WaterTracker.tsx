@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { Plus, Minus, Droplets } from "lucide-react";
 import { formatNumber } from "../../utils/formatters";
-import { playWaterDropChime } from "../ConsoleSidebars";
 import { Button } from "../ui/button";
 
 interface WaterTrackerProps {
@@ -19,12 +18,13 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
   onAddGlass,
   onRemoveGlass
 }) => {
-  const currentMl = totalGlasses * 250;
-  const targetMl = targetGlasses * 250;
-  const percent = Math.min(Math.round((totalGlasses / targetGlasses) * 100), 100);
+  const safeTarget = Math.min(10, Math.max(1, Math.round(targetGlasses)));
+  const safeTotal = Math.min(10, Math.max(0, totalGlasses));
+  const currentMl = safeTotal * 250;
+  const targetMl = safeTarget * 250;
 
   const handlePlus = () => {
-    playWaterDropChime();
+    if (safeTotal >= 10) return;
     onAddGlass(1);
   };
 
@@ -55,22 +55,23 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
         {/* Glasses ratio badge */}
         <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#0284c7]/10 dark:bg-[#32ade6]/15 text-[#0284c7] dark:text-[#32ade6] tabular-nums">
           {isFa
-            ? `${formatNumber(totalGlasses, true)} / ${formatNumber(targetGlasses, true)} لیوان`
-            : `${formatNumber(totalGlasses, false)} / ${formatNumber(targetGlasses, false)} gl`}
+            ? `${formatNumber(safeTotal, true)} / ${formatNumber(safeTarget, true)} لیوان`
+            : `${formatNumber(safeTotal, false)} / ${formatNumber(safeTarget, false)} gl`}
         </span>
       </div>
 
-      {/* 8 Glass segments row */}
+      {/* Glass segments row (1 to 10 glasses) */}
       <div
-        className="grid grid-cols-8 gap-1.5 w-full my-1"
+        className="grid gap-1.5 w-full my-1"
+        style={{ gridTemplateColumns: `repeat(${safeTarget}, minmax(0, 1fr))` }}
         role="progressbar"
-        aria-valuenow={totalGlasses}
+        aria-valuenow={safeTotal}
         aria-valuemin={0}
-        aria-valuemax={targetGlasses}
+        aria-valuemax={safeTarget}
         aria-label={isFa ? "میزان آب مصرف‌شده" : "Water progress"}
       >
-        {Array.from({ length: targetGlasses }).map((_, idx) => {
-          const isFilled = idx < totalGlasses;
+        {Array.from({ length: safeTarget }).map((_, idx) => {
+          const isFilled = idx < safeTotal;
           return (
             <div
               key={idx}
@@ -87,7 +88,9 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
       {/* Controls: Compact circular buttons (+/- 250ml) */}
       <div className="flex items-center justify-between pt-1">
         <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-          {isFa ? "هر لیوان: ۲۵۰ میلی‌لیتر" : "1 glass = 250 ml"}
+          {safeTotal >= 10
+            ? (isFa ? "حداکثر ۱۰ لیوان ثبت شد" : "Max 10 glasses reached")
+            : (isFa ? "هر لیوان: ۲۵۰ میلی‌لیتر" : "1 glass = 250 ml")}
         </span>
 
         <div className="flex items-center gap-2">
@@ -96,7 +99,7 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
             variant="secondary"
             size="icon"
             onClick={handleMinus}
-            disabled={totalGlasses <= 0}
+            disabled={safeTotal <= 0}
             aria-label={isFa ? "کاهش ۱ لیوان آب" : "Remove 1 glass"}
             className="w-8 h-8 rounded-full border border-[var(--apple-border)] text-xs"
           >
@@ -108,6 +111,7 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
             variant="secondary"
             size="sm"
             onClick={handlePlus}
+            disabled={safeTotal >= 10}
             aria-label={isFa ? "نوشیدن ۱ لیوان آب (+۲۵۰ میلی‌لیتر)" : "Drink 1 glass (+250ml)"}
             className="h-8 px-3 rounded-full flex items-center gap-1.5 bg-[#0284c7]/10 hover:bg-[#0284c7]/20 dark:bg-[#32ade6]/15 dark:hover:bg-[#32ade6]/25 text-[#0284c7] dark:text-[#32ade6] font-medium text-xs border border-[#0284c7]/20 dark:border-[#32ade6]/25"
           >

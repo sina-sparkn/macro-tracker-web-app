@@ -17,44 +17,6 @@ export interface WaterLogEntry {
   label?: string;
 }
 
-// Gentle 2-tone water drop chime using Web Audio API
-export const playWaterDropChime = () => {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.type = "sine";
-    osc1.frequency.setValueAtTime(587.33, now);
-    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-    gain1.gain.setValueAtTime(0.12, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.start(now);
-    osc1.stop(now + 0.3);
-
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(880, now + 0.14);
-    osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.28);
-    gain2.gain.setValueAtTime(0.1, now + 0.14);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(now + 0.14);
-    osc2.stop(now + 0.45);
-  } catch (e) {
-    // Audio context may be restricted without gesture
-  }
-};
-
 export const IconBar: React.FC<{
   activeTab: "scan" | "diary" | "profile";
   setActiveTab: (tab: "scan" | "diary" | "profile") => void;
@@ -159,29 +121,42 @@ export const VitalsPane: React.FC<{
   const getV2StorageKey = () => `nutriscan_water_v2_${getTodayDateStr()}`;
   const getLegacyStorageKey = () => `nutriscan_water_${getTodayDateStr()}`;
 
+  const clampWaterGoal = (val?: number) =>
+    Math.min(10, Math.max(1, Math.round(val || 8)));
+
   const [targetGlasses, setTargetGlasses] = useState<number>(() => {
+    if (typeof userProfile.waterGoalGlasses === "number" && userProfile.waterGoalGlasses > 0) {
+      return clampWaterGoal(userProfile.waterGoalGlasses);
+    }
     try {
       const raw = localStorage.getItem(getV2StorageKey());
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed.targetGlasses === "number" && parsed.targetGlasses > 0) {
-          return parsed.targetGlasses;
+          return clampWaterGoal(parsed.targetGlasses);
         }
       }
     } catch {}
-    return userProfile.waterGoalGlasses || 8;
+    return 8;
   });
 
   useEffect(() => {
     if (typeof userProfile.waterGoalGlasses === "number" && userProfile.waterGoalGlasses > 0) {
+      const nextTarget = clampWaterGoal(userProfile.waterGoalGlasses);
+      setTargetGlasses(nextTarget);
       try {
         const raw = localStorage.getItem(getV2StorageKey());
-        if (!raw) {
-          setTargetGlasses(userProfile.waterGoalGlasses);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.targetGlasses !== nextTarget) {
+            localStorage.setItem(
+              getV2StorageKey(),
+              JSON.stringify({ entries: Array.isArray(parsed.entries) ? parsed.entries : [], targetGlasses: nextTarget })
+            );
+            window.dispatchEvent(new Event("nutriscan_water_updated"));
+          }
         }
-      } catch {
-        setTargetGlasses(userProfile.waterGoalGlasses);
-      }
+      } catch {}
     }
   }, [userProfile.waterGoalGlasses]);
 
@@ -275,13 +250,16 @@ export const VitalsPane: React.FC<{
 
   const handleAddGlass = (count: number = 1) => {
     if (count <= 0) return;
+    const remainingCapacity = Math.max(0, 10 - totalGlasses);
+    const allowedCount = Math.min(count, remainingCapacity);
+    if (allowedCount <= 0) return;
     const now = Date.now();
     const newEntry: WaterLogEntry = {
       id: `water-${now}-${Math.random().toString(36).slice(2, 6)}`,
       time: new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       timestamp: now,
-      glasses: count,
-      ml: count * 250
+      glasses: allowedCount,
+      ml: allowedCount * 250
     };
     saveState([...entries, newEntry]);
   };

@@ -1,7 +1,7 @@
 import React, { useState, useId } from "react";
 import { formatNumber } from "../../utils/formatters";
 
-export type AppleSliderColor = "calorie" | "protein" | "carbs" | "fat" | "budget";
+export type AppleSliderColor = "calorie" | "protein" | "carbs" | "fat" | "budget" | "water";
 
 interface AppleSliderProps {
   id?: string;
@@ -59,6 +59,8 @@ export const AppleSlider: React.FC<AppleSliderProps> = ({
         return "bg-[#ff375f]";
       case "budget":
         return "bg-[#30d158]";
+      case "water":
+        return "bg-[#0284c7] dark:bg-[#32ade6]";
       case "calorie":
       default:
         return "bg-gradient-to-r from-[#ff6947] to-[#ff3b30]";

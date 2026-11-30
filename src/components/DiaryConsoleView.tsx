@@ -153,18 +153,23 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
     return () => window.removeEventListener("nutriscan_water_updated", handleWaterSync);
   }, []);
 
+  const waterGoal = Math.min(10, Math.max(1, Math.round(userProfile.waterGoalGlasses || 8)));
+
   const getStoredWaterForDate = (isoDate: string) => {
     try {
       const rawV2 = localStorage.getItem(`nutriscan_water_v2_${isoDate}`);
       if (rawV2) {
         const parsed = JSON.parse(rawV2);
-        const target = typeof parsed.targetGlasses === "number" ? parsed.targetGlasses : 8;
+        const target =
+          typeof parsed.targetGlasses === "number"
+            ? Math.min(10, Math.max(1, parsed.targetGlasses))
+            : waterGoal;
         const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
         const totalGlasses = entries.reduce((acc: number, cur: any) => acc + (cur.glasses || 0), 0);
-        return { glasses: totalGlasses, targetGlasses: target };
+        return { glasses: Math.min(10, totalGlasses), targetGlasses: target };
       }
     } catch {}
-    return { glasses: 0, targetGlasses: 8 };
+    return { glasses: 0, targetGlasses: waterGoal };
   };
 
   // Build daily calorie histogram buckets (7 or 14 days, chronological)
@@ -207,7 +212,7 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
     for (let i = histogramRangeDays - 1; i >= 0; i--) {
       const iso = getLocalIsoDate(i);
       const data = getStoredWaterForDate(iso);
-      const target = data.targetGlasses || 8;
+      const target = data.targetGlasses || waterGoal;
       const pct = Math.round((data.glasses / target) * 100);
 
       let status: "empty" | "under" | "optimal" | "over" = "under";
@@ -226,7 +231,7 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
       });
     }
     return days;
-  }, [histogramRangeDays, isFa, waterDataVersion]);
+  }, [histogramRangeDays, isFa, waterDataVersion, waterGoal]);
 
   // Calorie Distribution Brackets
   const mealDistributionBins = useMemo<HistogramBarData[]>(() => {
@@ -275,13 +280,13 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
         : dailyHistogramBuckets;
 
   const activeGoalValue =
-    histogramMode === "water" ? 8 : histogramMode === "distribution" ? 5 : calorieGoal;
+    histogramMode === "water" ? waterGoal : histogramMode === "distribution" ? 5 : calorieGoal;
 
   const activeGoalLabel =
     histogramMode === "water"
       ? isFa
-        ? `هدف: ۸ لیوان (۲٬۰۰۰ ml)`
-        : `Target: 8 gl (2,000 ml)`
+        ? `هدف: ${formatNumber(waterGoal, true)} لیوان (${formatNumber(waterGoal * 250, true)} ml)`
+        : `Target: ${formatNumber(waterGoal, false)} gl (${formatNumber(waterGoal * 250, false)} ml)`
       : histogramMode === "distribution"
         ? isFa
           ? `شاخص تعادل`

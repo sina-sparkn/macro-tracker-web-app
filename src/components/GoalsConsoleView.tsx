@@ -11,7 +11,8 @@ import {
   CheckCircle2,
   Sparkles,
   User,
-  Calculator
+  Calculator,
+  Droplets
 } from "lucide-react";
 import { UserProfile } from "../types";
 import { TRANSLATIONS } from "../translations";
@@ -658,6 +659,60 @@ export const GoalsConsoleView: React.FC<GoalsConsoleViewProps> = ({
               color="fat"
               unit={isFa ? "گرم" : "g"}
               ariaLabel={isFa ? "هدف چربی سالم روزانه" : "Daily Healthy Fat Target"}
+              isFa={isFa}
+            />
+          </div>
+
+          <div className="border-t border-[var(--apple-border)]" />
+
+          {/* ROW 5: WATER GLASSES */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#32ade6]/12 text-[#0284c7] dark:text-[#32ade6] flex items-center justify-center shrink-0">
+                  <Droplets className="w-4 h-4 stroke-[2.2]" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--apple-text-primary)] block">
+                    {isFa ? "هدف مصرف آب روزانه" : "Daily Water Target"}
+                  </span>
+                  <span className="text-[11px] text-[var(--apple-text-tertiary)] tabular-nums">
+                    {isFa
+                      ? `هر لیوان ۲۵۰ میلی‌لیتر · مجموع ${formatNumber(Math.min(10, Math.max(1, userProfile.waterGoalGlasses ?? 8)) * 250, true)} میلی‌لیتر`
+                      : `250 ml per glass · ${formatNumber(Math.min(10, Math.max(1, userProfile.waterGoalGlasses ?? 8)) * 250, false)} ml total`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <AppleEditableValue
+                  value={Math.min(10, Math.max(1, userProfile.waterGoalGlasses ?? 8))}
+                  min={1}
+                  max={10}
+                  unit={isFa ? "لیوان" : "glasses"}
+                  onChange={(val) => handleUpdate("waterGoalGlasses", Math.min(10, Math.max(1, Math.round(val))))}
+                  isFa={isFa}
+                />
+                <AppleStepper
+                  value={Math.min(10, Math.max(1, userProfile.waterGoalGlasses ?? 8))}
+                  min={1}
+                  max={10}
+                  step={1}
+                  onChange={(val) => handleUpdate("waterGoalGlasses", Math.min(10, Math.max(1, Math.round(val))))}
+                  isFa={isFa}
+                />
+              </div>
+            </div>
+
+            <AppleSlider
+              value={Math.min(10, Math.max(1, userProfile.waterGoalGlasses ?? 8))}
+              min={1}
+              max={10}
+              step={1}
+              onChange={(val) => handleUpdate("waterGoalGlasses", Math.min(10, Math.max(1, Math.round(val))))}
+              color="water"
+              unit={isFa ? "لیوان" : "glasses"}
+              ariaLabel={isFa ? "هدف مصرف آب روزانه" : "Daily Water Target"}
               isFa={isFa}
             />
           </div>
