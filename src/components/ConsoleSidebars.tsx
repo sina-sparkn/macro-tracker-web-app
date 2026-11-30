@@ -169,8 +169,21 @@ export const VitalsPane: React.FC<{
         }
       }
     } catch {}
-    return 8;
+    return userProfile.waterGoalGlasses || 8;
   });
+
+  useEffect(() => {
+    if (typeof userProfile.waterGoalGlasses === "number" && userProfile.waterGoalGlasses > 0) {
+      try {
+        const raw = localStorage.getItem(getV2StorageKey());
+        if (!raw) {
+          setTargetGlasses(userProfile.waterGoalGlasses);
+        }
+      } catch {
+        setTargetGlasses(userProfile.waterGoalGlasses);
+      }
+    }
+  }, [userProfile.waterGoalGlasses]);
 
   const [entries, setEntries] = useState<WaterLogEntry[]>(() => {
     try {

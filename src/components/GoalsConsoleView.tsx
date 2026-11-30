@@ -9,7 +9,9 @@ import {
   Wheat,
   Droplet,
   CheckCircle2,
-  Sparkles
+  Sparkles,
+  User,
+  Calculator
 } from "lucide-react";
 import { UserProfile } from "../types";
 import { TRANSLATIONS } from "../translations";
@@ -33,6 +35,7 @@ interface GoalsConsoleViewProps {
     preset: "weight-loss" | "muscle" | "keto" | "balanced"
   ) => void;
   onSyncExchangeRate?: () => void;
+  onOpenBodyCalculator?: () => void;
 }
 
 export const GoalsConsoleView: React.FC<GoalsConsoleViewProps> = ({
@@ -40,7 +43,8 @@ export const GoalsConsoleView: React.FC<GoalsConsoleViewProps> = ({
   isSyncingRate = false,
   onSaveProfile,
   onApplyPreset,
-  onSyncExchangeRate
+  onSyncExchangeRate,
+  onOpenBodyCalculator
 }) => {
   const currentLang = userProfile.language || "fa";
   const isFa = currentLang === "fa";
@@ -167,6 +171,61 @@ export const GoalsConsoleView: React.FC<GoalsConsoleViewProps> = ({
           </Badge>
         </div>
       </section>
+
+      {/* ====================================================================
+          1.5 PERSONAL BODY PROFILE & SMART CALCULATOR
+          ==================================================================== */}
+      {onOpenBodyCalculator && (
+        <section className="flex flex-col gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--apple-text-secondary)] px-1">
+            {isFa ? "پروفایل بدنی و محاسبه هوشمند انرژی" : "Body Profile & Smart Calculator"}
+          </span>
+
+          <Card className="apple-card border-[var(--apple-border)] shadow-sm">
+            <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#ff3b30]/10 text-[#ff3b30] flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5 stroke-[2.2]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--apple-text-primary)] block">
+                    {userProfile.heightCm && userProfile.weightKg && userProfile.age
+                      ? (isFa
+                          ? `قد ${formatNumber(userProfile.heightCm, true)} سانتی‌متر · وزن ${formatNumber(userProfile.weightKg, true)} کیلوگرم · ${formatNumber(userProfile.age, true)} سال`
+                          : `${userProfile.heightCm} cm · ${userProfile.weightKg} kg · ${userProfile.age} yrs`)
+                      : (isFa
+                          ? "محاسبه دقیق درشت‌مغذی‌ها بر اساس مشخصات بدنی"
+                          : "Calculate your tailored calorie & macro distribution")}
+                  </span>
+                  <span className="text-[11px] text-[var(--apple-text-secondary)] block mt-0.5 tabular-nums">
+                    {userProfile.bmr && userProfile.tdee
+                      ? (isFa
+                          ? `متابولیسم پایه: ${formatNumber(userProfile.bmr, true)} کالری · نگهداری روزانه (TDEE): ${formatNumber(userProfile.tdee, true)} کالری`
+                          : `BMR: ${formatNumber(userProfile.bmr, false)} kcal · Maintenance (TDEE): ${formatNumber(userProfile.tdee, false)} kcal`)
+                      : (isFa
+                          ? "قد، وزن، سن، جنسیت و هدف خود را وارد کنید تا سهم پروتئین، کربوهیدرات و چربی تنظیم شود"
+                          : "Enter height, weight, age, gender, and goal to compute your macro energy split")}
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onOpenBodyCalculator}
+                className="rounded-full px-4 gap-1.5 shrink-0 self-start sm:self-center"
+              >
+                <Calculator className="w-3.5 h-3.5 text-[#ff3b30]" />
+                <span>
+                  {userProfile.heightCm
+                    ? (isFa ? "محاسبه مجدد" : "Recalculate")
+                    : (isFa ? "تنظیم پروفایل" : "Set Up Profile")}
+                </span>
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       {/* ====================================================================
           2. DIET PRESETS (BALANCED, WEIGHT LOSS, MUSCLE GAIN, KETO)

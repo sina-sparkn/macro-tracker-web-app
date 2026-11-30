@@ -99,6 +99,10 @@ export interface DailyTotals {
 export type ThemeMode = "system" | "light" | "dark";
 export type EffectiveTheme = "light" | "dark";
 
+export type GenderOption = "male" | "female" | "other";
+export type ActivityLevel = "sedentary" | "light" | "moderate" | "active";
+export type GoalPresetType = "weight-loss" | "muscle" | "keto" | "balanced";
+
 export interface UserProfile {
   name: string;
   calorieGoal: number;
@@ -107,6 +111,15 @@ export interface UserProfile {
   fatGoal: number; // in grams
   sodiumGoal: number; // in mg
   waterGoalGlasses?: number; // in glasses (1 glass = 250ml)
+  fiberGoal?: number; // in grams
+  heightCm?: number;
+  weightKg?: number;
+  age?: number;
+  gender?: GenderOption;
+  activityLevel?: ActivityLevel;
+  bmr?: number;
+  tdee?: number;
+  onboardingCompleted?: boolean;
   language?: string; // 'en' | 'fa' | 'es'
   currency?: "IRT" | "USD"; // Toman or USD
   themePreference?: ThemeMode; // 'system' | 'light' | 'dark'
@@ -119,7 +132,7 @@ export interface UserProfile {
   autoRateSourceFa?: string;
   autoRateUpdatedAt?: string;
   isLiveRateFeed?: boolean;
-  activePreset?: "weight-loss" | "muscle" | "keto" | "balanced" | "custom";
+  activePreset?: GoalPresetType | "custom";
   customAiApiKey?: string;
   preferredAiModel?: string;
 }

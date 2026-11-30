@@ -44,6 +44,7 @@ import DiaryConsoleView, { SqliteDbStats } from "./components/DiaryConsoleView";
 import GoalsConsoleView from "./components/GoalsConsoleView";
 import NutritionModal from "./components/NutritionModal";
 import { NotFoodModal } from "./components/NotFoodModal";
+import WelcomeOnboarding from "./components/WelcomeOnboarding";
 import { Button } from "./components/ui/button";
 import {
   ScannedLabel,
@@ -352,6 +353,29 @@ export default function App() {
 
   const [userProfile, setUserProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
 
+  // First-time Welcome Onboarding Screen detection
+  const [showWelcomeOnboarding, setShowWelcomeOnboarding] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const qWelcome = new URLSearchParams(window.location.search).get("welcome");
+      if (qWelcome === "1" || qWelcome === "true") return true;
+      if (localStorage.getItem("nutriscan_onboarding_completed") === "true") {
+        return false;
+      }
+      const savedProfileRaw = localStorage.getItem("nutriscan_profile");
+      if (savedProfileRaw) {
+        const parsed = JSON.parse(savedProfileRaw);
+        if (parsed && parsed.onboardingCompleted === true) {
+          return false;
+        }
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  });
+  const [isRecalculatingProfile, setIsRecalculatingProfile] = useState<boolean>(false);
+
   // Theme state: defaults to 'system' so it dynamically mirrors the user's device theme
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window !== "undefined") {
@@ -548,7 +572,17 @@ export default function App() {
             currency: parsed.currency || DEFAULT_USER_PROFILE.currency,
             language: parsed.language || DEFAULT_USER_PROFILE.language,
             themePreference: parsed.themePreference || undefined,
-            activePreset: parsed.activePreset || undefined
+            activePreset: parsed.activePreset || undefined,
+            heightCm: typeof parsed.heightCm === "number" ? parsed.heightCm : undefined,
+            weightKg: typeof parsed.weightKg === "number" ? parsed.weightKg : undefined,
+            age: typeof parsed.age === "number" ? parsed.age : undefined,
+            gender: parsed.gender || undefined,
+            activityLevel: parsed.activityLevel || undefined,
+            bmr: typeof parsed.bmr === "number" ? parsed.bmr : undefined,
+            tdee: typeof parsed.tdee === "number" ? parsed.tdee : undefined,
+            fiberGoal: typeof parsed.fiberGoal === "number" ? parsed.fiberGoal : undefined,
+            waterGoalGlasses: typeof parsed.waterGoalGlasses === "number" ? parsed.waterGoalGlasses : undefined,
+            onboardingCompleted: parsed.onboardingCompleted === true
           }));
         }
       } catch (e) {
@@ -1477,6 +1511,10 @@ export default function App() {
                 onSaveProfile={saveProfile}
                 onApplyPreset={applyPreset}
                 onSyncExchangeRate={handleSyncExchangeRate}
+                onOpenBodyCalculator={() => {
+                  setIsRecalculatingProfile(true);
+                  setShowWelcomeOnboarding(true);
+                }}
               />
             )}
           </main>
@@ -1564,6 +1602,38 @@ export default function App() {
               setNotFoodState(null);
               setActiveTab("scan");
               startCamera();
+            }}
+          />
+        )}
+
+        {/* FIRST-TIME WELCOME & BIOMETRIC MACRO ONBOARDING */}
+        {showWelcomeOnboarding && (
+          <WelcomeOnboarding
+            initialProfile={userProfile}
+            themeMode={themeMode}
+            effectiveTheme={effectiveTheme}
+            isRecalculate={isRecalculatingProfile}
+            onSelectTheme={handleSelectTheme}
+            onToggleLanguage={() =>
+              saveProfile({ ...userProfile, language: currentLang === "en" ? "fa" : "en" })
+            }
+            onComplete={(updatedProfile) => {
+              saveProfile({ ...updatedProfile, onboardingCompleted: true });
+              try {
+                localStorage.setItem("nutriscan_onboarding_completed", "true");
+              } catch {}
+              setShowWelcomeOnboarding(false);
+              setIsRecalculatingProfile(false);
+            }}
+            onSkipOrClose={() => {
+              if (!isRecalculatingProfile) {
+                saveProfile({ ...userProfile, onboardingCompleted: true });
+                try {
+                  localStorage.setItem("nutriscan_onboarding_completed", "true");
+                } catch {}
+              }
+              setShowWelcomeOnboarding(false);
+              setIsRecalculatingProfile(false);
             }}
           />
         )}
