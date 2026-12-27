@@ -4,28 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 cursor-pointer active:scale-[0.98]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ns-accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 cursor-pointer active:scale-[0.98]",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-[#ff6947] to-[#ff3b30] text-white shadow-md shadow-[#ff3b30]/20 hover:brightness-105 active:scale-[0.97]",
+          "bg-[var(--ns-ink)] text-[var(--ns-surface)] hover:bg-[var(--ns-accent)] hover:text-white border border-transparent",
         destructive:
-          "bg-red-500 text-white shadow-xs hover:bg-red-600 active:bg-red-700",
+          "bg-red-600 text-white hover:bg-red-700",
         outline:
-          "border border-[var(--apple-border)] bg-[var(--apple-surface)] text-[var(--apple-text-primary)] hover:bg-[var(--apple-surface-secondary)] hover:border-[var(--apple-border-strong)]",
+          "border border-[var(--ns-border-strong)] bg-transparent text-[var(--ns-ink)] hover:border-[var(--ns-ink)] hover:bg-[var(--ns-surface-secondary)]",
         secondary:
-          "bg-[var(--apple-surface-secondary)] text-[var(--apple-text-primary)] border border-[var(--apple-border)] hover:bg-[var(--apple-surface-tertiary)] hover:border-[var(--apple-border-strong)]",
+          "bg-[var(--ns-surface-secondary)] text-[var(--ns-ink)] border border-[var(--ns-border)] hover:border-[var(--ns-ink)] hover:bg-[var(--ns-surface-tertiary)]",
         ghost:
-          "text-[var(--apple-text-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[var(--apple-text-primary)]",
-        link: "text-[var(--apple-accent)] underline-offset-4 hover:underline",
+          "text-[var(--ns-ink-secondary)] hover:bg-[var(--ns-surface-secondary)] hover:text-[var(--ns-ink)]",
+        link: "text-[var(--ns-accent)] underline-offset-4 hover:underline",
         pill: "btn-apple-primary",
       },
       size: {
         default: "h-11 px-5 py-2",
-        sm: "h-9 rounded-full px-3.5 text-xs",
-        lg: "h-13 rounded-full px-8 text-base",
-        icon: "h-9 w-9 rounded-full",
+        sm: "h-9 px-3.5 text-xs",
+        lg: "h-13 px-7 text-sm sm:text-base",
+        icon: "h-9 w-9",
       },
     },
     defaultVariants: {

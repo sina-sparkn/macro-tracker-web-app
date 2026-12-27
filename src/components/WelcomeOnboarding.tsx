@@ -1,30 +1,23 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useRef } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   Check,
-  Droplets,
   Dumbbell,
   Flame,
   Globe,
   Laptop,
+  Minus,
   Moon,
+  Plus,
   RotateCcw,
-  Ruler,
   Scale,
-  ShieldCheck,
-  Sparkles,
   Sun,
   TrendingDown,
-  User,
-  Wheat,
-  Zap,
-  Droplet,
-  Minus,
-  Plus,
   X
-} from "lucide-react";
+} from "./icons";
 import {
   ActivityLevel,
   EffectiveTheme,
@@ -42,9 +35,9 @@ import {
   calculateTDEE
 } from "../utils/macroCalculator";
 import { AppleSlider } from "./apple/AppleSlider";
-import { ActivityRing } from "./apple/ActivityRing";
 import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+
+gsap.registerPlugin(useGSAP);
 
 interface WelcomeOnboardingProps {
   initialProfile: UserProfile;
@@ -59,89 +52,6 @@ interface WelcomeOnboardingProps {
 
 type OnboardingStep = 1 | 2 | 3;
 
-interface NumericMetricFieldProps {
-  label: string;
-  unit: string;
-  valueText: string;
-  min: number;
-  max: number;
-  step?: number;
-  icon: React.ComponentType<{ className?: string }>;
-  isFa: boolean;
-  onTextChange: (next: string) => void;
-  onStep: (delta: number) => void;
-  onBlurNormalize: () => void;
-  errorText?: string;
-}
-
-const NumericMetricField: React.FC<NumericMetricFieldProps> = ({
-  label,
-  unit,
-  valueText,
-  min,
-  max,
-  step = 1,
-  icon: Icon,
-  isFa,
-  onTextChange,
-  onStep,
-  onBlurNormalize,
-  errorText
-}) => {
-  const num = Number(valueText);
-  return (
-    <div className="p-4 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-3 transition-colors">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-[var(--apple-surface)] border border-[var(--apple-border)] flex items-center justify-center text-[var(--apple-text-secondary)]">
-            <Icon className="w-3.5 h-3.5" />
-          </div>
-          <span className="text-xs font-semibold text-[var(--apple-text-primary)]">{label}</span>
-        </div>
-        <span className="text-[11px] font-medium text-[var(--apple-text-tertiary)]">{unit}</span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onStep(-step)}
-          disabled={!isNaN(num) && num <= min}
-          aria-label={`${isFa ? "کاهش" : "Decrease"} ${label}`}
-          className="w-9 h-9 rounded-full bg-[var(--apple-surface)] border border-[var(--apple-border)] flex items-center justify-center text-[var(--apple-text-primary)] hover:border-[var(--apple-border-strong)] disabled:opacity-35 cursor-pointer shrink-0 transition-all active:scale-95"
-        >
-          <Minus className="w-3.5 h-3.5" />
-        </button>
-
-        <input
-          type="number"
-          inputMode="decimal"
-          min={min}
-          max={max}
-          value={valueText}
-          onChange={(e) => onTextChange(e.target.value)}
-          onBlur={onBlurNormalize}
-          aria-label={label}
-          className="w-full h-10 px-3 text-center text-lg font-extrabold tabular-nums bg-[var(--apple-surface)] border border-[var(--apple-border)] rounded-xl text-[var(--apple-text-primary)] focus:outline-none focus:border-[var(--apple-accent)]"
-        />
-
-        <button
-          type="button"
-          onClick={() => onStep(step)}
-          disabled={!isNaN(num) && num >= max}
-          aria-label={`${isFa ? "افزایش" : "Increase"} ${label}`}
-          className="w-9 h-9 rounded-full bg-[var(--apple-surface)] border border-[var(--apple-border)] flex items-center justify-center text-[var(--apple-text-primary)] hover:border-[var(--apple-border-strong)] disabled:opacity-35 cursor-pointer shrink-0 transition-all active:scale-95"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {errorText && (
-        <span className="text-[11px] text-[#ff3b30] font-medium">{errorText}</span>
-      )}
-    </div>
-  );
-};
-
 export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
   initialProfile,
   themeMode,
@@ -151,12 +61,13 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
   onComplete,
   onSkipOrClose
 }) => {
-  const currentLang = initialProfile.language || "fa";
+  const currentLang = initialProfile.language || "en";
   const isFa = currentLang === "fa";
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const [step, setStep] = useState<OnboardingStep>(1);
 
-  // Step 1 state: Biometrics
+  // Step 1: Biometrics
   const [gender, setGender] = useState<GenderOption>(initialProfile.gender || "male");
   const [ageText, setAgeText] = useState<string>(String(initialProfile.age ?? 27));
   const [heightText, setHeightText] = useState<string>(String(initialProfile.heightCm ?? 174));
@@ -165,7 +76,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
     initialProfile.activityLevel || "light"
   );
 
-  // Step 2 state: Goal + Target Calorie
+  // Step 2: Goal + Target Calories
   const initialGoal: GoalPresetType =
     initialProfile.activePreset && initialProfile.activePreset !== "custom"
       ? initialProfile.activePreset
@@ -188,7 +99,6 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
     () => calculateBMI(parsedWeight, parsedHeight),
     [parsedWeight, parsedHeight]
   );
-
   const recommendedForGoal = useMemo(
     () => calculateRecommendedCalories(liveTdee, selectedGoal, gender),
     [liveTdee, selectedGoal, gender]
@@ -225,11 +135,36 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
     [parsedHeight, parsedWeight, parsedAge, gender, activityLevel, selectedGoal, effectiveTargetCalories]
   );
 
+  // Subtle curtain reveal whenever step changes
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
+        if (ctx.conditions?.reduceMotion) return;
+        gsap.from(".ns-ob-line", {
+          yPercent: 112,
+          duration: 0.65,
+          stagger: 0.06,
+          ease: "power4.out",
+          clearProps: "transform"
+        });
+        gsap.from(".ns-ob-body", {
+          y: 12,
+          autoAlpha: 0,
+          duration: 0.4,
+          ease: "power2.out",
+          clearProps: "transform,opacity,visibility"
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: containerRef, dependencies: [step, isFa], revertOnUpdate: true }
+  );
+
   const handleSelectGoal = (goal: GoalPresetType) => {
     setSelectedGoal(goal);
-    const rec = calculateRecommendedCalories(liveTdee, goal, gender);
     setHasCustomCalorieEdit(false);
-    setCustomCalorieText(String(rec));
+    setCustomCalorieText(String(calculateRecommendedCalories(liveTdee, goal, gender)));
   };
 
   const handleStepMetric = (
@@ -247,16 +182,13 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
   };
 
   const ageInvalid = ageText.trim() === "" || Number(ageText) < 12 || Number(ageText) > 110;
-  const heightInvalid =
-    heightText.trim() === "" || Number(heightText) < 100 || Number(heightText) > 250;
-  const weightInvalid =
-    weightText.trim() === "" || Number(weightText) < 30 || Number(weightText) > 300;
+  const heightInvalid = heightText.trim() === "" || Number(heightText) < 100 || Number(heightText) > 250;
+  const weightInvalid = weightText.trim() === "" || Number(weightText) < 30 || Number(weightText) > 300;
   const step1Valid = !ageInvalid && !heightInvalid && !weightInvalid;
-
   const calorieDeltaFromTdee = effectiveTargetCalories - liveTdee;
 
   const handleFinish = () => {
-    const updated: UserProfile = {
+    onComplete({
       ...initialProfile,
       heightCm: parsedHeight,
       weightKg: parsedWeight,
@@ -274,8 +206,7 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
       waterGoalGlasses: distribution.waterGlasses,
       sodiumGoal: distribution.sodiumMg,
       onboardingCompleted: true
-    };
-    onComplete(updated);
+    });
   };
 
   const genderOptions: { id: GenderOption; labelEn: string; labelFa: string }[] = [
@@ -291,34 +222,10 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
     descEn: string;
     descFa: string;
   }[] = [
-    {
-      id: "sedentary",
-      labelEn: "Sedentary",
-      labelFa: "کم‌تحرک",
-      descEn: "Desk job, minimal exercise",
-      descFa: "کار نشسته، تحرک کم"
-    },
-    {
-      id: "light",
-      labelEn: "Light",
-      labelFa: "سبک",
-      descEn: "1–3 light workouts / week",
-      descFa: "۱ تا ۳ روز ورزش سبک"
-    },
-    {
-      id: "moderate",
-      labelEn: "Moderate",
-      labelFa: "متوسط",
-      descEn: "3–5 workouts / week",
-      descFa: "۳ تا ۵ روز تمرین در هفته"
-    },
-    {
-      id: "active",
-      labelEn: "Active",
-      labelFa: "پرتحرک",
-      descEn: "Daily intense training",
-      descFa: "تمرین روزانه و پرتحرک"
-    }
+    { id: "sedentary", labelEn: "Sedentary", labelFa: "کم‌تحرک", descEn: "Desk job, minimal exercise", descFa: "کار نشسته، تحرک کم" },
+    { id: "light", labelEn: "Light", labelFa: "سبک", descEn: "1–3 light workouts / week", descFa: "۱ تا ۳ روز ورزش سبک" },
+    { id: "moderate", labelEn: "Moderate", labelFa: "متوسط", descEn: "3–5 workouts / week", descFa: "۳ تا ۵ روز تمرین در هفته" },
+    { id: "active", labelEn: "Active", labelFa: "پرتحرک", descEn: "Daily intense training", descFa: "تمرین روزانه و پرتحرک" }
   ];
 
   const goalOptions: {
@@ -331,115 +238,142 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
     badgeFa: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    {
-      id: "weight-loss",
-      titleEn: "Lose Weight",
-      titleFa: "کاهش وزن",
-      descEn: "Controlled calorie deficit while preserving lean muscle mass.",
-      descFa: "کسری کنترل‌شده کالری با حفظ توده عضلانی و پروتئین بالا.",
-      badgeEn: "~20% deficit",
-      badgeFa: "حدود ۲۰٪ کسری",
-      icon: TrendingDown
-    },
-    {
-      id: "balanced",
-      titleEn: "Maintain & Balance",
-      titleFa: "تثبیت و تعادل",
-      descEn: "Steady daily energy aligned with your maintenance needs.",
-      descFa: "انرژی پایدار روزانه هماهنگ با سوخت‌وساز طبیعی بدن شما.",
-      badgeEn: "Maintenance",
-      badgeFa: "کالری نگهداری",
-      icon: Scale
-    },
-    {
-      id: "muscle",
-      titleEn: "Build Muscle",
-      titleFa: "عضله‌سازی",
-      descEn: "Clean surplus with elevated protein and carbs for recovery.",
-      descFa: "مازاد هدفمند انرژی با پروتئین و کربوهیدرات مناسب ریکاوری.",
-      badgeEn: "+300 kcal",
-      badgeFa: "+۳۰۰ کالری",
-      icon: Dumbbell
-    },
-    {
-      id: "keto",
-      titleEn: "Keto / Low-Carb",
-      titleFa: "کتوژنیک",
-      descEn: "Very low carbohydrate intake fueled primarily by healthy fats.",
-      descFa: "کربوهیدرات بسیار پایین با تامین انرژی از چربی‌های سالم.",
-      badgeEn: "~6% carbs",
-      badgeFa: "حدود ۶٪ کربوهیدرات",
-      icon: Flame
-    }
+    { id: "weight-loss", titleEn: "Lose weight", titleFa: "کاهش وزن", descEn: "Controlled deficit preserving lean muscle.", descFa: "کسری کنترل‌شده کالری با حفظ عضله.", badgeEn: "~20% deficit", badgeFa: "حدود ۲۰٪ کسری", icon: TrendingDown },
+    { id: "balanced", titleEn: "Maintain", titleFa: "تثبیت و تعادل", descEn: "Steady energy aligned with maintenance.", descFa: "انرژی پایدار هماهنگ با سوخت‌وساز.", badgeEn: "Maintenance", badgeFa: "کالری نگهداری", icon: Scale },
+    { id: "muscle", titleEn: "Build muscle", titleFa: "عضله‌سازی", descEn: "Clean surplus with elevated protein.", descFa: "مازاد هدفمند با پروتئین بالا.", badgeEn: "+300 kcal", badgeFa: "+۳۰۰ کالری", icon: Dumbbell },
+    { id: "keto", titleEn: "Keto / low-carb", titleFa: "کتوژنیک", descEn: "Very low carbs fueled by healthy fats.", descFa: "کربوهیدرات کم با چربی‌های سالم.", badgeEn: "~6% carbs", badgeFa: "حدود ۶٪ کربوهیدرات", icon: Flame }
   ];
 
   const bmiLabel = (cat: typeof liveBmi.category) => {
     if (isFa) {
-      switch (cat) {
-        case "underweight":
-          return "کم‌وزن";
-        case "normal":
-          return "نرمال";
-        case "overweight":
-          return "اضافه‌وزن";
-        case "obese":
-          return "چاقی";
-      }
+      return cat === "underweight" ? "کم‌وزن" : cat === "normal" ? "نرمال" : cat === "overweight" ? "اضافه‌وزن" : "چاقی";
     }
-    switch (cat) {
-      case "underweight":
-        return "Underweight";
-      case "normal":
-        return "Normal";
-      case "overweight":
-        return "Overweight";
-      case "obese":
-        return "Elevated";
-    }
+    return cat === "underweight" ? "Underweight" : cat === "normal" ? "Normal" : cat === "overweight" ? "Overweight" : "Elevated";
   };
 
   const stepsMeta = [
-    { id: 1 as const, labelEn: "Body Profile", labelFa: "مشخصات بدنی" },
-    { id: 2 as const, labelEn: "Goal & Calories", labelFa: "هدف و کالری" },
-    { id: 3 as const, labelEn: "Macro Split", labelFa: "توزیع انرژی" }
+    { id: 1 as const, labelEn: "Body profile", labelFa: "مشخصات بدنی" },
+    { id: 2 as const, labelEn: "Goal & calories", labelFa: "هدف و کالری" },
+    { id: 3 as const, labelEn: "Macro split", labelFa: "توزیع انرژی" }
   ];
 
   const NextArrow = isFa ? ArrowLeft : ArrowRight;
   const PrevArrow = isFa ? ArrowRight : ArrowLeft;
 
+  const metricFields = [
+    {
+      label: isFa ? "قد" : "Height",
+      unit: isFa ? "سانتی‌متر" : "cm",
+      valueText: heightText,
+      min: 100,
+      max: 250,
+      step: 1,
+      invalid: heightInvalid,
+      error: isFa ? "بین ۱۰۰ تا ۲۵۰" : "100–250 cm",
+      onChange: setHeightText,
+      onStep: (d: number) => handleStepMetric(setHeightText, heightText, d, 100, 250, 174),
+      onBlur: () => { if (heightInvalid) setHeightText(String(parsedHeight)); }
+    },
+    {
+      label: isFa ? "وزن" : "Weight",
+      unit: isFa ? "کیلوگرم" : "kg",
+      valueText: weightText,
+      min: 30,
+      max: 300,
+      step: 0.5,
+      invalid: weightInvalid,
+      error: isFa ? "بین ۳۰ تا ۳۰۰" : "30–300 kg",
+      onChange: setWeightText,
+      onStep: (d: number) => handleStepMetric(setWeightText, weightText, d, 30, 300, 72),
+      onBlur: () => { if (weightInvalid) setWeightText(String(parsedWeight)); }
+    },
+    {
+      label: isFa ? "سن" : "Age",
+      unit: isFa ? "سال" : "years",
+      valueText: ageText,
+      min: 12,
+      max: 110,
+      step: 1,
+      invalid: ageInvalid,
+      error: isFa ? "بین ۱۲ تا ۱۱۰" : "12–110 yrs",
+      onChange: setAgeText,
+      onStep: (d: number) => handleStepMetric(setAgeText, ageText, d, 12, 110, 27),
+      onBlur: () => { if (ageInvalid) setAgeText(String(parsedAge)); }
+    }
+  ];
+
+  const heroTitleLines: [string, string, string] =
+    step === 1
+      ? isFa ? ["مشخصات", "بدنی شما", "در یک گام."] : ["TELL US", "ABOUT", "YOUR BODY."]
+      : step === 2
+      ? isFa ? ["مسیر و", "هدف روزانه", "را برگزینید."] : ["CHOOSE", "YOUR DAILY", "DIRECTION."]
+      : isFa ? ["برنامه شما", "آماده", "ردیابی است."] : ["YOUR PLAN", "IS READY", "TO TRACK."];
+
+  const heroSubtitle =
+    step === 1
+      ? isFa
+        ? "قد، وزن، سن و سطح فعالیت خود را وارد کنید تا نیاز انرژی پایه به صورت زنده محاسبه شود."
+        : "Enter your measurements and activity level to calculate your live energy baseline."
+      : step === 2
+      ? isFa
+        ? "هدف تغذیه‌ای خود را انتخاب کنید و در صورت تمایل سقف کالری روزانه را تنظیم نمایید."
+        : "Select a direction below or dial in your exact daily calorie target."
+      : isFa
+        ? "توزیع پروتئین، کربوهیدرات و چربی بر اساس مشخصات بدنی شما تنظیم شده است."
+        : "Your daily protein, carbs, and healthy fat split is balanced to your body metrics.";
+
   return (
     <div
+      ref={containerRef}
       dir={isFa ? "rtl" : "ltr"}
       lang={isFa ? "fa" : "en"}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[var(--apple-bg)] text-[var(--apple-text-primary)] flex flex-col"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[var(--ns-bg)] text-[var(--ns-ink)] flex flex-col"
     >
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 apple-glass-bar border-b">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#ff6947] to-[#ff3b30] flex items-center justify-center p-1.5 shadow-sm shadow-[#ff3b30]/20">
-              <img
-                src="/apple-scan-logo.png"
-                alt="NutriScan"
-                className="w-full h-full object-contain filter brightness-0 invert"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm sm:text-base tracking-tight">
-                {isFa ? "نوتری‌اسکن" : "NutriScan"}
-              </span>
-              <span className="text-[11px] text-[var(--apple-text-tertiary)] hidden sm:inline">
-                {isFa ? "راه‌اندازی پروفایل تغذیه" : "Personal Nutrition Setup"}
-              </span>
-            </div>
-          </div>
+      {/* FULL-BLEED TOP COMMAND BAR (MATCHES MAIN HEADER) */}
+      <header className="sticky top-0 z-30 w-full apple-glass-bar border-b border-[var(--ns-border)] shrink-0">
+        <div className="w-full px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
+          <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[var(--ns-ink)] leading-none shrink-0">
+            {isFa ? "نوتری‌اسکن" : "NUTRISCAN"}
+          </span>
 
-          <div className="flex items-center gap-2">
-            {/* Compact theme toggle */}
+          {/* Flush Underline Step Rail */}
+          <nav
+            aria-label={isFa ? "مراحل راه‌اندازی" : "Setup steps"}
+            className="hidden md:flex items-center h-full gap-1"
+          >
+            {stepsMeta.map((item) => {
+              const active = step === item.id;
+              const completed = step > item.id;
+              const canClick = item.id < step || step1Valid;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={!canClick}
+                  onClick={() => canClick && setStep(item.id)}
+                  className={`h-full px-4 inline-flex items-center gap-2 text-xs sm:text-sm border-b-2 transition-colors cursor-pointer disabled:cursor-default ${
+                    active
+                      ? "border-[var(--ns-accent)] text-[var(--ns-ink)] font-bold"
+                      : completed
+                      ? "border-transparent text-[var(--ns-ink)] hover:text-[var(--ns-accent)] font-medium"
+                      : "border-transparent text-[var(--ns-ink-tertiary)] font-medium"
+                  }`}
+                >
+                  <span className="tabular-nums text-[11px] font-bold">
+                    {completed ? <Check className="w-3.5 h-3.5 text-[var(--ns-emerald)]" /> : formatNumber(item.id, isFa)}
+                  </span>
+                  <span>{isFa ? item.labelFa : item.labelEn}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Controls */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div
               role="radiogroup"
               aria-label={isFa ? "انتخاب پوسته" : "Theme"}
-              className="apple-segmented-container p-1 h-9 items-center hidden xs:inline-flex"
+              className="hidden xs:inline-flex items-center border border-[var(--ns-border)] rounded-[4px] p-0.5 h-9"
             >
               {(
                 [
@@ -455,10 +389,10 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
                   aria-checked={themeMode === id}
                   aria-label={label}
                   onClick={() => onSelectTheme(id)}
-                  className={`p-1.5 rounded-full transition-all cursor-pointer ${
+                  className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
                     themeMode === id
-                      ? "bg-[var(--apple-surface)] text-[var(--apple-text-primary)] shadow-sm"
-                      : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
+                      ? "bg-[var(--ns-ink)] text-[var(--ns-surface)]"
+                      : "text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)]"
                   }`}
                 >
                   <ThemeIcon className="w-3.5 h-3.5" />
@@ -466,30 +400,29 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
               ))}
             </div>
 
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={onToggleLanguage}
-              className="rounded-full px-3 text-xs font-semibold gap-1.5"
+              className="h-9 px-3 rounded-[4px] border border-[var(--ns-border)] hover:border-[var(--ns-ink)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ns-ink)] transition-colors cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-[var(--apple-text-secondary)]" />
-              <span>{isFa ? "ENG" : "فا"}</span>
-            </Button>
+              <Globe className="w-3.5 h-3.5 text-[var(--ns-accent)]" />
+              <span>{isFa ? "EN" : "FA"}</span>
+            </button>
 
             {isRecalculate ? (
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 onClick={onSkipOrClose}
                 aria-label={isFa ? "بستن" : "Close"}
+                className="w-9 h-9 rounded-[4px] border border-[var(--ns-border)] flex items-center justify-center text-[var(--ns-ink)] hover:bg-[var(--ns-ink)] hover:text-[var(--ns-surface)] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
-              </Button>
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={onSkipOrClose}
-                className="text-xs font-medium text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)] px-2.5 py-1.5 rounded-full hover:bg-[var(--apple-surface-secondary)] transition-colors cursor-pointer"
+                className="h-9 px-3 text-xs font-semibold text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)] transition-colors cursor-pointer"
               >
                 {isFa ? "رد شدن" : "Skip"}
               </button>
@@ -498,740 +431,488 @@ export const WelcomeOnboarding: React.FC<WelcomeOnboardingProps> = ({
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-6">
-        {/* Step Indicator */}
-        <nav
-          aria-label={isFa ? "مراحل راه‌اندازی" : "Setup steps"}
-          className="flex items-center justify-between gap-2 p-1.5 rounded-2xl bg-[var(--apple-surface)] border border-[var(--apple-border)] shadow-xs"
-        >
-          {stepsMeta.map((item) => {
-            const isActive = step === item.id;
-            const isCompleted = step > item.id;
-            const canClick = item.id < step || (item.id === 2 && step1Valid) || (item.id === 3 && step1Valid);
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!canClick}
-                onClick={() => {
-                  if (canClick) setStep(item.id);
-                }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:cursor-default ${
-                  isActive
-                    ? "bg-gradient-to-r from-[#ff6947] to-[#ff3b30] text-white shadow-sm"
-                    : isCompleted
-                    ? "text-[var(--apple-text-primary)] hover:bg-[var(--apple-surface-secondary)]"
-                    : "text-[var(--apple-text-tertiary)]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : isCompleted
-                      ? "bg-[#30d158]/15 text-[#30d158]"
-                      : "bg-[var(--apple-surface-secondary)] text-[var(--apple-text-tertiary)]"
-                  }`}
-                >
-                  {isCompleted ? <Check className="w-3 h-3 stroke-[3]" /> : formatNumber(item.id, isFa)}
-                </span>
-                <span className="truncate">{isFa ? item.labelFa : item.labelEn}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* STEP 1: BODY METRICS */}
-        {step === 1 && (
-          <section className="apple-card p-5 sm:p-8 flex flex-col gap-6">
-            <div className="flex flex-col gap-1.5">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--apple-text-primary)]">
-                {isRecalculate
-                  ? isFa
-                    ? "به‌روزرسانی مشخصات بدنی"
-                    : "Update your body profile"
-                  : isFa
-                  ? "به نوتری‌اسکن خوش آمدید"
-                  : "Welcome to NutriScan"}
-              </h1>
-              <p className="text-xs sm:text-sm text-[var(--apple-text-secondary)] leading-relaxed max-w-xl">
-                {isFa
-                  ? "قد، وزن، سن و جنسیت خود را وارد کنید تا نیاز انرژی پایه و توزیع دقیق درشت‌مغذی‌های روزانه‌تان محاسبه شود."
-                  : "Share your height, weight, age, and gender so we can calculate your daily energy baseline and build an accurate macro split."}
-              </p>
-            </div>
-
-            {/* Gender */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                {isFa ? "جنسیت" : "Gender"}
-              </span>
-              <div
-                role="radiogroup"
-                aria-label={isFa ? "جنسیت" : "Gender"}
-                className="grid grid-cols-3 gap-2.5"
-              >
-                {genderOptions.map((opt) => {
-                  const active = gender === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => {
-                        setGender(opt.id);
-                        if (!hasCustomCalorieEdit) {
-                          const nextBmr = calculateBMR(parsedWeight, parsedHeight, parsedAge, opt.id);
-                          const nextTdee = calculateTDEE(nextBmr, activityLevel);
-                          setCustomCalorieText(
-                            String(calculateRecommendedCalories(nextTdee, selectedGoal, opt.id))
-                          );
-                        }
-                      }}
-                      className={`py-3 px-3 rounded-2xl border-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                        active
-                          ? "border-[#ff3b30] bg-[#ff3b30]/8 text-[#ff3b30]"
-                          : "border-[var(--apple-border)] bg-[var(--apple-surface-secondary)] text-[var(--apple-text-primary)] hover:border-[var(--apple-border-strong)]"
-                      }`}
-                    >
-                      <User className="w-4 h-4 shrink-0" />
-                      <span>{isFa ? opt.labelFa : opt.labelEn}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Height, Weight, Age */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <NumericMetricField
-                label={isFa ? "قد" : "Height"}
-                unit={isFa ? "سانتی‌متر" : "cm"}
-                valueText={heightText}
-                min={100}
-                max={250}
-                step={1}
-                icon={Ruler}
-                isFa={isFa}
-                onTextChange={setHeightText}
-                onStep={(d) => handleStepMetric(setHeightText, heightText, d, 100, 250, 174)}
-                onBlurNormalize={() => {
-                  if (heightInvalid) setHeightText(String(parsedHeight));
-                }}
-                errorText={
-                  heightInvalid
-                    ? isFa
-                      ? "قد بین ۱۰۰ تا ۲۵۰ سانتی‌متر"
-                      : "Enter 100–250 cm"
-                    : undefined
-                }
-              />
-
-              <NumericMetricField
-                label={isFa ? "وزن" : "Weight"}
-                unit={isFa ? "کیلوگرم" : "kg"}
-                valueText={weightText}
-                min={30}
-                max={300}
-                step={0.5}
-                icon={Scale}
-                isFa={isFa}
-                onTextChange={setWeightText}
-                onStep={(d) => handleStepMetric(setWeightText, weightText, d, 30, 300, 72)}
-                onBlurNormalize={() => {
-                  if (weightInvalid) setWeightText(String(parsedWeight));
-                }}
-                errorText={
-                  weightInvalid
-                    ? isFa
-                      ? "وزن بین ۳۰ تا ۳۰۰ کیلوگرم"
-                      : "Enter 30–300 kg"
-                    : undefined
-                }
-              />
-
-              <NumericMetricField
-                label={isFa ? "سن" : "Age"}
-                unit={isFa ? "سال" : "years"}
-                valueText={ageText}
-                min={12}
-                max={110}
-                step={1}
-                icon={Activity}
-                isFa={isFa}
-                onTextChange={setAgeText}
-                onStep={(d) => handleStepMetric(setAgeText, ageText, d, 12, 110, 27)}
-                onBlurNormalize={() => {
-                  if (ageInvalid) setAgeText(String(parsedAge));
-                }}
-                errorText={
-                  ageInvalid
-                    ? isFa
-                      ? "سن بین ۱۲ تا ۱۱۰ سال"
-                      : "Enter 12–110 yrs"
-                    : undefined
-                }
-              />
-            </div>
-
-            {/* Activity Level */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                {isFa ? "سطح فعالیت روزانه" : "Daily Activity Level"}
-              </span>
-              <div
-                role="radiogroup"
-                aria-label={isFa ? "سطح فعالیت" : "Activity level"}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
-              >
-                {activityOptions.map((opt) => {
-                  const active = activityLevel === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => {
-                        setActivityLevel(opt.id);
-                        if (!hasCustomCalorieEdit) {
-                          const nextTdee = calculateTDEE(liveBmr, opt.id);
-                          setCustomCalorieText(
-                            String(calculateRecommendedCalories(nextTdee, selectedGoal, gender))
-                          );
-                        }
-                      }}
-                      className={`p-3 rounded-2xl border-2 text-start flex flex-col gap-1 transition-all cursor-pointer ${
-                        active
-                          ? "border-[#ff3b30] bg-[#ff3b30]/8"
-                          : "border-[var(--apple-border)] bg-[var(--apple-surface-secondary)] hover:border-[var(--apple-border-strong)]"
-                      }`}
-                    >
-                      <span
-                        className={`text-xs font-bold ${
-                          active ? "text-[#ff3b30]" : "text-[var(--apple-text-primary)]"
-                        }`}
-                      >
-                        {isFa ? opt.labelFa : opt.labelEn}
-                      </span>
-                      <span className="text-[11px] text-[var(--apple-text-tertiary)] leading-snug">
-                        {isFa ? opt.descFa : opt.descEn}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Live Metabolic Preview Strip */}
-            <div className="p-4 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] grid grid-cols-3 gap-3 text-center">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  {isFa ? "متابولیسم پایه (BMR)" : "Basal Rate (BMR)"}
-                </span>
-                <span className="text-base sm:text-lg font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(liveBmr, isFa)}{" "}
-                  <span className="text-[11px] font-medium text-[var(--apple-text-secondary)]">
-                    {isFa ? "کالری" : "kcal"}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-0.5 border-x border-[var(--apple-border)] px-2">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  {isFa ? "کالری نگهداری (TDEE)" : "Maintenance (TDEE)"}
-                </span>
-                <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#ff3b30]">
-                  {formatNumber(liveTdee, isFa)}{" "}
-                  <span className="text-[11px] font-medium text-[var(--apple-text-secondary)]">
-                    {isFa ? "کالری" : "kcal"}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  {isFa ? "شاخص توده بدنی (BMI)" : "Body Mass Index"}
-                </span>
-                <span className="text-base sm:text-lg font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(liveBmi.bmi, isFa, 1)}{" "}
-                  <span className="text-[11px] font-medium text-[var(--apple-text-secondary)]">
-                    ({bmiLabel(liveBmi.category)})
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end pt-1">
-              <Button
-                size="lg"
-                disabled={!step1Valid}
-                onClick={() => {
-                  if (!hasCustomCalorieEdit) {
-                    setCustomCalorieText(String(recommendedForGoal));
-                  }
-                  setStep(2);
-                }}
-                className="w-full sm:w-auto gap-2"
-              >
-                <span>{isFa ? "ادامه: انتخاب هدف" : "Continue to Goal"}</span>
-                <NextArrow className="w-4 h-4" />
-              </Button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 2: GOAL & TARGET CALORIE */}
-        {step === 2 && (
-          <section className="apple-card p-5 sm:p-8 flex flex-col gap-6">
-            <div className="flex flex-col gap-1.5">
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--apple-text-primary)]">
-                {isFa ? "هدف شما چیست؟" : "What do you want to do?"}
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--apple-text-secondary)] leading-relaxed">
-                {isFa
-                  ? "مسیر مورد نظرتان را انتخاب کنید و در صورت تمایل کالری هدف روزانه را مستقیماً وارد یا تنظیم کنید."
-                  : "Pick your primary direction, then review or enter your exact daily target calories."}
-              </p>
-            </div>
-
-            {/* Goal Cards */}
-            <div
-              role="radiogroup"
-              aria-label={isFa ? "انتخاب هدف" : "Select your goal"}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+      {/* Mobile Step Strip */}
+      <div className="md:hidden grid grid-cols-3 border-b border-[var(--ns-border)] bg-[var(--ns-surface)] shrink-0">
+        {stepsMeta.map((item) => {
+          const active = step === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => (item.id < step || step1Valid) && setStep(item.id)}
+              className={`py-2.5 text-[11px] font-semibold border-b-2 transition-colors ${
+                active ? "border-[var(--ns-accent)] text-[var(--ns-ink)]" : "border-transparent text-[var(--ns-ink-tertiary)]"
+              }`}
             >
-              {goalOptions.map((goal) => {
-                const active = selectedGoal === goal.id;
-                const Icon = goal.icon;
-                const goalRecKcal = calculateRecommendedCalories(liveTdee, goal.id, gender);
+              {formatNumber(item.id, isFa)}. {isFa ? item.labelFa : item.labelEn}
+            </button>
+          );
+        })}
+      </div>
 
-                return (
-                  <button
-                    key={goal.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => handleSelectGoal(goal.id)}
-                    className={`p-4 rounded-2xl border-2 text-start flex flex-col gap-2.5 transition-all cursor-pointer ${
-                      active
-                        ? "border-[#ff3b30] bg-[var(--apple-surface)] shadow-md shadow-[#ff3b30]/12"
-                        : "border-[var(--apple-border)] bg-[var(--apple-surface-secondary)] hover:border-[var(--apple-border-strong)]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                            active
-                              ? "bg-[#ff3b30]/15 text-[#ff3b30]"
-                              : "bg-[var(--apple-surface)] text-[var(--apple-text-secondary)]"
-                          }`}
-                        >
-                          <Icon className="w-4 h-4 stroke-[2.2]" />
+      {/* FULL-BLEED SPLIT MAIN STAGE */}
+      <div className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 min-h-0">
+        {/* LEFT 7 COLS: Monumental Headline & Flush Hairline Form */}
+        <main className="lg:col-span-7 bg-[var(--ns-bg)] lg:border-e border-[var(--ns-border)] flex flex-col justify-between">
+          <div className="flex flex-col">
+            {/* Editorial Headline Block */}
+            <div className="px-5 sm:px-8 lg:px-12 py-8 sm:py-10 border-b border-[var(--ns-border)] flex flex-col gap-4">
+              <h1 className="font-display font-extrabold text-[var(--ns-ink)] tracking-tight leading-[0.95] text-[clamp(2.25rem,4.6vw,4.1rem)]">
+                <span className="ns-reveal-mask">
+                  <span className="ns-ob-line block">{heroTitleLines[0]}</span>
+                </span>
+                <span className="ns-reveal-mask">
+                  <span className="ns-ob-line block">{heroTitleLines[1]}</span>
+                </span>
+                <span className="ns-reveal-mask">
+                  <span className="ns-ob-line block text-[var(--ns-accent)]">{heroTitleLines[2]}</span>
+                </span>
+              </h1>
+              <p className="text-sm text-[var(--ns-ink-secondary)] max-w-[52ch] leading-relaxed">
+                {heroSubtitle}
+              </p>
+            </div>
+
+            {/* STEP BODY */}
+            <div className="ns-ob-body flex flex-col">
+              {/* ---------- STEP 1: BODY PROFILE ---------- */}
+              {step === 1 && (
+                <>
+                  {/* Gender Row */}
+                  <div className="border-b border-[var(--ns-border)]">
+                    <div className="px-5 sm:px-8 lg:px-12 py-2.5 text-[11px] font-semibold text-[var(--ns-ink-secondary)] border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+                      {isFa ? "جنسیت" : "Gender"}
+                    </div>
+                    <div role="radiogroup" className="grid grid-cols-3 divide-x divide-[var(--ns-border)] bg-[var(--ns-surface)]">
+                      {genderOptions.map((opt) => {
+                        const active = gender === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setGender(opt.id);
+                              if (!hasCustomCalorieEdit) {
+                                const nextTdee = calculateTDEE(calculateBMR(parsedWeight, parsedHeight, parsedAge, opt.id), activityLevel);
+                                setCustomCalorieText(String(calculateRecommendedCalories(nextTdee, selectedGoal, opt.id)));
+                              }
+                            }}
+                            className={`h-13 text-sm font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[var(--ns-ink)] text-[var(--ns-surface)]"
+                                : "text-[var(--ns-ink)] hover:bg-[var(--ns-surface-secondary)]"
+                            }`}
+                          >
+                            {isFa ? opt.labelFa : opt.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Height / Weight / Age Hairline Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--ns-border)] border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+                    {metricFields.map((f) => (
+                      <div key={f.label} className="p-5 sm:p-6 flex flex-col gap-4">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[var(--ns-ink)]">{f.label}</span>
+                          <span className="text-[var(--ns-ink-tertiary)]">{f.unit}</span>
                         </div>
-                        <span
-                          className={`text-sm font-bold ${
-                            active ? "text-[#ff3b30]" : "text-[var(--apple-text-primary)]"
+
+                        <div className="flex items-center border border-[var(--ns-border-strong)] rounded-[3px] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => f.onStep(-f.step)}
+                            aria-label={`${isFa ? "کاهش" : "Decrease"} ${f.label}`}
+                            className="w-10 h-11 flex items-center justify-center text-[var(--ns-ink)] hover:bg-[var(--ns-ink)] hover:text-[var(--ns-surface)] transition-colors cursor-pointer shrink-0"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min={f.min}
+                            max={f.max}
+                            value={f.valueText}
+                            onChange={(e) => f.onChange(e.target.value)}
+                            onBlur={f.onBlur}
+                            aria-label={f.label}
+                            className="w-full h-11 text-center text-xl font-bold tabular-nums !border-0 !border-x !border-[var(--ns-border)] !rounded-none !bg-transparent focus:!ring-0 focus:!shadow-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => f.onStep(f.step)}
+                            aria-label={`${isFa ? "افزایش" : "Increase"} ${f.label}`}
+                            className="w-10 h-11 flex items-center justify-center text-[var(--ns-ink)] hover:bg-[var(--ns-ink)] hover:text-[var(--ns-surface)] transition-colors cursor-pointer shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {f.invalid && (
+                          <span className="text-[11px] text-[var(--ns-ruby)] font-medium">{f.error}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Activity Level Hairline Row */}
+                  <div className="border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+                    <div className="px-5 sm:px-8 lg:px-12 py-2.5 text-[11px] font-semibold text-[var(--ns-ink-secondary)] border-b border-[var(--ns-border)]">
+                      {isFa ? "سطح فعالیت روزانه" : "Daily activity level"}
+                    </div>
+                    <div role="radiogroup" className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[var(--ns-border)]">
+                      {activityOptions.map((opt) => {
+                        const active = activityLevel === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setActivityLevel(opt.id);
+                              if (!hasCustomCalorieEdit) {
+                                const nextTdee = calculateTDEE(liveBmr, opt.id);
+                                setCustomCalorieText(String(calculateRecommendedCalories(nextTdee, selectedGoal, gender)));
+                              }
+                            }}
+                            className={`p-5 text-start flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[var(--ns-accent)] text-white"
+                                : "hover:bg-[var(--ns-surface-secondary)] text-[var(--ns-ink)]"
+                            }`}
+                          >
+                            <span className="font-bold text-sm">{isFa ? opt.labelFa : opt.labelEn}</span>
+                            <span className={`text-xs leading-snug ${active ? "text-white/80" : "text-[var(--ns-ink-secondary)]"}`}>
+                              {isFa ? opt.descFa : opt.descEn}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ---------- STEP 2: GOAL & CALORIES ---------- */}
+              {step === 2 && (
+                <>
+                  <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ns-border)] divide-y sm:divide-y-0 bg-[var(--ns-surface)]">
+                    {goalOptions.map((goal, idx) => {
+                      const active = selectedGoal === goal.id;
+                      const Icon = goal.icon;
+                      const rec = calculateRecommendedCalories(liveTdee, goal.id, gender);
+                      return (
+                        <button
+                          key={goal.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => handleSelectGoal(goal.id)}
+                          className={`p-6 sm:p-7 text-start flex flex-col justify-between gap-5 transition-colors cursor-pointer ${
+                            idx % 2 === 0 ? "sm:border-e border-[var(--ns-border)]" : ""
+                          } ${idx < 2 ? "sm:border-b border-[var(--ns-border)]" : ""} ${
+                            active
+                              ? "bg-[var(--ns-accent)] text-white"
+                              : "hover:bg-[var(--ns-surface-secondary)] text-[var(--ns-ink)]"
                           }`}
                         >
-                          {isFa ? goal.titleFa : goal.titleEn}
+                          <div className="flex items-center justify-between gap-2 w-full">
+                            <div className="flex items-center gap-2.5">
+                              <Icon className={`w-4 h-4 ${active ? "text-white" : "text-[var(--ns-accent)]"}`} />
+                              <span className="font-bold text-base">{isFa ? goal.titleFa : goal.titleEn}</span>
+                            </div>
+                            <span className={`text-sm font-bold tabular-nums ${active ? "text-white" : "text-[var(--ns-ink)]"}`}>
+                              {formatNumber(rec, isFa)} kcal
+                            </span>
+                          </div>
+                          <p className={`text-xs leading-relaxed ${active ? "text-white/85" : "text-[var(--ns-ink-secondary)]"}`}>
+                            {isFa ? goal.descFa : goal.descEn}
+                          </p>
+                          <div className={`text-[11px] font-medium flex items-center justify-between pt-3 border-t ${active ? "border-white/25 text-white/90" : "border-[var(--ns-border)] text-[var(--ns-ink-tertiary)]"}`}>
+                            <span>{isFa ? goal.badgeFa : goal.badgeEn}</span>
+                            {active && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Direct Calorie Target */}
+                  <div className="px-5 sm:px-8 lg:px-12 py-7 border-b border-[var(--ns-border)] bg-[var(--ns-surface)] flex flex-col gap-5">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div>
+                        <label htmlFor="onboarding-target-calories" className="text-sm font-bold text-[var(--ns-ink)] block">
+                          {isFa ? "سقف کالری روزانه" : "Daily calorie target"}
+                        </label>
+                        <span className="text-xs text-[var(--ns-ink-secondary)] tabular-nums">
+                          {isFa
+                            ? `پیشنهاد: ${formatNumber(recommendedForGoal, true)} کالری`
+                            : `Recommended: ${formatNumber(recommendedForGoal, false)} kcal`}
                         </span>
                       </div>
 
-                      <Badge variant={active ? "default" : "secondary"} className="text-[11px] tabular-nums">
-                        {formatNumber(goalRecKcal, isFa)} {isFa ? "کالری" : "kcal"}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="onboarding-target-calories"
+                          type="number"
+                          inputMode="numeric"
+                          min={900}
+                          max={6000}
+                          step={10}
+                          value={customCalorieText}
+                          onChange={(e) => {
+                            setHasCustomCalorieEdit(true);
+                            setCustomCalorieText(e.target.value);
+                          }}
+                          onBlur={() => {
+                            const v = Number(customCalorieText);
+                            if (isNaN(v) || v < 900) {
+                              setCustomCalorieText(String(recommendedForGoal));
+                              setHasCustomCalorieEdit(false);
+                            } else if (v > 6000) {
+                              setCustomCalorieText("6000");
+                            }
+                          }}
+                          className="w-28 h-10 px-3 text-center text-lg font-bold tabular-nums rounded-[3px]"
+                        />
+                        <span className="text-xs text-[var(--ns-ink-secondary)]">{isFa ? "کالری" : "kcal"}</span>
+                        {hasCustomCalorieEdit && effectiveTargetCalories !== recommendedForGoal && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setHasCustomCalorieEdit(false);
+                              setCustomCalorieText(String(recommendedForGoal));
+                            }}
+                            className="h-10 px-3 text-xs rounded-[3px]"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>{isFa ? "بازنشانی" : "Reset"}</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
 
-                    <p className="text-xs text-[var(--apple-text-secondary)] leading-relaxed">
-                      {isFa ? goal.descFa : goal.descEn}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-[var(--apple-border)] text-[11px]">
-                      <span className="text-[var(--apple-text-tertiary)] font-medium">
-                        {isFa ? goal.badgeFa : goal.badgeEn}
-                      </span>
-                      {active && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#ff3b30]">
-                          <Check className="w-3 h-3 stroke-[3]" />
-                          {isFa ? "انتخاب شد" : "Selected"}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Target Calorie Direct Entry + Slider */}
-            <div className="p-5 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-col gap-0.5">
-                  <label
-                    htmlFor="onboarding-target-calories"
-                    className="text-sm font-bold text-[var(--apple-text-primary)]"
-                  >
-                    {isFa ? "کالری هدف روزانه شما" : "Your Daily Target Calories"}
-                  </label>
-                  <span className="text-xs text-[var(--apple-text-secondary)]">
-                    {isFa
-                      ? `پیشنهاد هوشمند بر اساس مشخصات شما: ${formatNumber(recommendedForGoal, true)} کالری`
-                      : `Recommended for your profile: ${formatNumber(recommendedForGoal, false)} kcal`}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    id="onboarding-target-calories"
-                    type="number"
-                    inputMode="numeric"
-                    min={900}
-                    max={6000}
-                    step={10}
-                    value={customCalorieText}
-                    onChange={(e) => {
-                      setHasCustomCalorieEdit(true);
-                      setCustomCalorieText(e.target.value);
-                    }}
-                    onBlur={() => {
-                      const v = Number(customCalorieText);
-                      if (isNaN(v) || v < 900) {
-                        setCustomCalorieText(String(recommendedForGoal));
-                        setHasCustomCalorieEdit(false);
-                      } else if (v > 6000) {
-                        setCustomCalorieText("6000");
-                      }
-                    }}
-                    className="w-28 h-11 px-3 text-center text-lg font-extrabold tabular-nums bg-[var(--apple-surface)] border border-[var(--apple-border)] rounded-xl text-[var(--apple-text-primary)]"
-                  />
-                  <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                    {isFa ? "کالری" : "kcal"}
-                  </span>
-
-                  {hasCustomCalorieEdit && effectiveTargetCalories !== recommendedForGoal && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setHasCustomCalorieEdit(false);
-                        setCustomCalorieText(String(recommendedForGoal));
+                    <AppleSlider
+                      value={effectiveTargetCalories}
+                      min={1000}
+                      max={4500}
+                      step={25}
+                      onChange={(val) => {
+                        setHasCustomCalorieEdit(true);
+                        setCustomCalorieText(String(val));
                       }}
-                      className="text-xs gap-1 px-2.5"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{isFa ? "بازنشانی" : "Reset"}</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
+                      color="calorie"
+                      unit={isFa ? "کالری" : "kcal"}
+                      ariaLabel={isFa ? "کالری هدف روزانه" : "Daily calorie target"}
+                      isFa={isFa}
+                    />
+                  </div>
+                </>
+              )}
 
-              <AppleSlider
-                value={effectiveTargetCalories}
-                min={1000}
-                max={4500}
-                step={25}
-                onChange={(val) => {
-                  setHasCustomCalorieEdit(true);
-                  setCustomCalorieText(String(val));
-                }}
-                color="calorie"
-                unit={isFa ? "کالری" : "kcal"}
-                ariaLabel={isFa ? "کالری هدف روزانه" : "Daily Target Calories"}
-                isFa={isFa}
-              />
+              {/* ---------- STEP 3: MACRO BREAKDOWN ---------- */}
+              {step === 3 && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--ns-border)] border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+                    {[
+                      { label: isFa ? "پروتئین" : "Protein", grams: distribution.proteinGrams, pct: distribution.proteinPct, kcal: distribution.proteinKcal, perKg: distribution.proteinPerKg, color: "var(--ns-cobalt)" },
+                      { label: isFa ? "کربوهیدرات" : "Carbs", grams: distribution.carbsGrams, pct: distribution.carbsPct, kcal: distribution.carbsKcal, perKg: distribution.carbsPerKg, color: "var(--ns-saffron)" },
+                      { label: isFa ? "چربی سالم" : "Healthy fat", grams: distribution.fatGrams, pct: distribution.fatPct, kcal: distribution.fatKcal, perKg: distribution.fatPerKg, color: "var(--ns-ruby)" }
+                    ].map((m) => (
+                      <div key={m.label} className="p-6 flex flex-col justify-between gap-5">
+                        <div className="flex items-center justify-between">
+                          <span className="h-[3px] w-8" style={{ backgroundColor: m.color }} />
+                          <span className="text-xs font-bold tabular-nums" style={{ color: m.color }}>
+                            {formatNumber(m.pct, isFa)}%
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-xs text-[var(--ns-ink-secondary)] block mb-1">{m.label}</span>
+                          <div className="text-3xl font-bold tabular-nums text-[var(--ns-ink)] leading-none">
+                            {formatNumber(m.grams, isFa)}
+                            <span className="text-sm font-normal text-[var(--ns-ink-tertiary)] ms-1">
+                              {isFa ? "گرم/روز" : "g/day"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-[var(--ns-ink-tertiary)] tabular-nums pt-3 border-t border-[var(--ns-border)]">
+                          <span>{formatNumber(m.kcal, isFa)} kcal</span>
+                          <span>{formatNumber(m.perKg, isFa, 1)} g/kg</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--apple-text-secondary)] tabular-nums">
-                  {calorieDeltaFromTdee === 0
-                    ? isFa
-                      ? "دقیقاً برابر با کالری نگهداری روزانه شما"
-                      : "Matches your estimated maintenance (TDEE)"
-                    : calorieDeltaFromTdee < 0
-                    ? isFa
-                      ? `${formatNumber(Math.abs(calorieDeltaFromTdee), true)} کالری کمتر از نگهداری روزانه (${formatNumber(liveTdee, true)})`
-                      : `${formatNumber(Math.abs(calorieDeltaFromTdee), false)} kcal below maintenance (${formatNumber(liveTdee, false)})`
-                    : isFa
-                    ? `${formatNumber(calorieDeltaFromTdee, true)} کالری بیشتر از نگهداری روزانه (${formatNumber(liveTdee, true)})`
-                    : `${formatNumber(calorieDeltaFromTdee, false)} kcal above maintenance (${formatNumber(liveTdee, false)})`}
-                </span>
-
-                {effectiveTargetCalories < liveBmr && (
-                  <span className="text-[11px] font-semibold text-amber-500">
-                    {isFa
-                      ? "توجه: کمتر از متابولیسم پایه (BMR)"
-                      : "Note: Below resting BMR"}
-                  </span>
-                )}
-              </div>
+                  <div className="grid grid-cols-3 divide-x divide-[var(--ns-border)] border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+                    <div className="p-5 sm:p-6 flex flex-col gap-1">
+                      <span className="text-xs text-[var(--ns-ink-secondary)]">{isFa ? "فیبر" : "Fiber"}</span>
+                      <span className="text-xl font-bold tabular-nums text-[var(--ns-ink)]">
+                        {formatNumber(distribution.fiberGrams, isFa)}g
+                      </span>
+                    </div>
+                    <div className="p-5 sm:p-6 flex flex-col gap-1">
+                      <span className="text-xs text-[var(--ns-ink-secondary)]">{isFa ? "آب روزانه" : "Hydration"}</span>
+                      <span className="text-xl font-bold tabular-nums text-[var(--ns-aqua)]">
+                        {formatNumber(distribution.waterGlasses, isFa)} {isFa ? "لیوان" : "gl"}
+                      </span>
+                    </div>
+                    <div className="p-5 sm:p-6 flex flex-col gap-1">
+                      <span className="text-xs text-[var(--ns-ink-secondary)]">{isFa ? "سقف سدیم" : "Sodium cap"}</span>
+                      <span className="text-xl font-bold tabular-nums text-[var(--ns-ink)]">
+                        {formatNumber(distribution.sodiumMg, isFa)} mg
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
+          </div>
 
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <Button variant="secondary" size="lg" onClick={() => setStep(1)} className="gap-2">
+          {/* Step Footer Navigation */}
+          <div className="px-5 sm:px-8 lg:px-12 py-6 flex items-center justify-between gap-3 bg-[var(--ns-bg)]">
+            {step > 1 ? (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setStep((step - 1) as OnboardingStep)}
+                className="h-12 px-6 rounded-[4px] gap-2"
+              >
                 <PrevArrow className="w-4 h-4" />
                 <span>{isFa ? "بازگشت" : "Back"}</span>
               </Button>
+            ) : (
+              <span className="text-xs text-[var(--ns-ink-tertiary)]">
+                {isFa ? "مرحله ۱ از ۳" : "Step 1 of 3"}
+              </span>
+            )}
 
-              <Button size="lg" onClick={() => setStep(3)} className="gap-2">
-                <Sparkles className="w-4 h-4" />
-                <span>{isFa ? "مشاهده توزیع انرژی" : "View Macro Distribution"}</span>
+            {step < 3 ? (
+              <Button
+                size="lg"
+                disabled={step === 1 && !step1Valid}
+                onClick={() => {
+                  if (step === 1 && !hasCustomCalorieEdit) {
+                    setCustomCalorieText(String(recommendedForGoal));
+                  }
+                  setStep((step + 1) as OnboardingStep);
+                }}
+                className="h-12 px-8 rounded-[4px] font-bold gap-2"
+              >
+                <span>
+                  {step === 1
+                    ? isFa ? "ادامه: انتخاب هدف" : "Continue to goal"
+                    : isFa ? "مشاهده توزیع انرژی" : "View macro split"}
+                </span>
                 <NextArrow className="w-4 h-4" />
               </Button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 3: PERSONALIZED MACRO ENERGY DISTRIBUTION */}
-        {step === 3 && (
-          <section className="apple-card p-5 sm:p-8 flex flex-col gap-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex flex-col gap-1.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#30d158]">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>
-                    {isFa ? "محاسبه‌شده بر اساس مشخصات بدنی شما" : "Tailored to your body metrics"}
-                  </span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--apple-text-primary)]">
-                  {isFa ? "توزیع انرژی روزانه شما" : "Your Daily Energy Distribution"}
-                </h2>
-                <p className="text-xs sm:text-sm text-[var(--apple-text-secondary)]">
-                  {isFa
-                    ? `${formatNumber(parsedHeight, true)} سانتی‌متر · ${formatNumber(parsedWeight, true)} کیلوگرم · ${formatNumber(parsedAge, true)} سال`
-                    : `${parsedHeight} cm · ${parsedWeight} kg · ${parsedAge} yrs`}
-                </p>
-              </div>
-
-              <div className="self-center sm:self-auto shrink-0">
-                <ActivityRing
-                  current={distribution.totalMacroKcal}
-                  goal={distribution.targetCalories}
-                  size={128}
-                  strokeWidth={11}
-                  isFa={isFa}
-                >
-                  <span className="text-[10px] font-semibold text-[var(--apple-text-secondary)]">
-                    {isFa ? "هدف روزانه" : "Daily Target"}
-                  </span>
-                  <span className="text-xl font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                    {formatNumber(distribution.targetCalories, isFa)}
-                  </span>
-                  <span className="text-[10px] text-[var(--apple-text-tertiary)]">
-                    {isFa ? "کالری" : "kcal"}
-                  </span>
-                </ActivityRing>
-              </div>
-            </div>
-
-            {/* Visual Energy Split Stacked Bar */}
-            <div className="p-4 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[var(--apple-text-primary)]">
-                  {isFa ? "سهم انرژی درشت‌مغذی‌ها" : "Macro Energy Split"}
-                </span>
-                <span className="text-[var(--apple-text-secondary)] tabular-nums">
-                  {isFa
-                    ? `${formatNumber(distribution.totalMacroKcal, true)} کالری دقیق`
-                    : `${formatNumber(distribution.totalMacroKcal, false)} kcal balanced`}
-                </span>
-              </div>
-
-              <div className="w-full h-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden flex">
-                <div
-                  style={{ width: `${distribution.proteinPct}%` }}
-                  className="h-full bg-[#0a84ff] transition-[width] duration-300"
-                  title={`${isFa ? "پروتئین" : "Protein"}: ${distribution.proteinPct}%`}
-                />
-                <div
-                  style={{ width: `${distribution.carbsPct}%` }}
-                  className="h-full bg-[#ff9f0a] transition-[width] duration-300"
-                  title={`${isFa ? "کربوهیدرات" : "Carbs"}: ${distribution.carbsPct}%`}
-                />
-                <div
-                  style={{ width: `${distribution.fatPct}%` }}
-                  className="h-full bg-[#ff375f] transition-[width] duration-300"
-                  title={`${isFa ? "چربی" : "Fat"}: ${distribution.fatPct}%`}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0a84ff]" />
-                  <span className="text-[var(--apple-text-secondary)]">
-                    {isFa ? "پروتئین" : "Protein"}
-                  </span>
-                  <strong className="text-[var(--apple-text-primary)]">
-                    {formatNumber(distribution.proteinPct, isFa)}{isFa ? "٪" : "%"}
-                  </strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff9f0a]" />
-                  <span className="text-[var(--apple-text-secondary)]">
-                    {isFa ? "کربوهیدرات" : "Carbs"}
-                  </span>
-                  <strong className="text-[var(--apple-text-primary)]">
-                    {formatNumber(distribution.carbsPct, isFa)}{isFa ? "٪" : "%"}
-                  </strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff375f]" />
-                  <span className="text-[var(--apple-text-secondary)]">
-                    {isFa ? "چربی" : "Fat"}
-                  </span>
-                  <strong className="text-[var(--apple-text-primary)]">
-                    {formatNumber(distribution.fatPct, isFa)}{isFa ? "٪" : "%"}
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            {/* Three Macro Breakdown Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Protein */}
-              <div className="p-4 rounded-2xl bg-[var(--macro-protein-bg)] border border-[#0a84ff]/25 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#0a84ff]">
-                    <Zap className="w-4 h-4 stroke-[2.2]" />
-                    <span className="text-xs font-bold">{isFa ? "پروتئین" : "Protein"}</span>
-                  </div>
-                  <span className="text-xs font-bold text-[#0a84ff] tabular-nums">
-                    {formatNumber(distribution.proteinPct, isFa)}{isFa ? "٪" : "%"}
-                  </span>
-                </div>
-                <div className="text-2xl font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(distribution.proteinGrams, isFa)}{" "}
-                  <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                    {isFa ? "گرم / روز" : "g / day"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[var(--apple-text-secondary)] tabular-nums pt-1 border-t border-[#0a84ff]/15">
-                  <span>
-                    {formatNumber(distribution.proteinKcal, isFa)} {isFa ? "کالری" : "kcal"}
-                  </span>
-                  <span>
-                    {formatNumber(distribution.proteinPerKg, isFa, 1)}{" "}
-                    {isFa ? "گرم/کیلوگرم" : "g/kg"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Carbs */}
-              <div className="p-4 rounded-2xl bg-[var(--macro-carbs-bg)] border border-[#ff9f0a]/25 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#ff9f0a]">
-                    <Wheat className="w-4 h-4 stroke-[2.2]" />
-                    <span className="text-xs font-bold">{isFa ? "کربوهیدرات" : "Carbs"}</span>
-                  </div>
-                  <span className="text-xs font-bold text-[#ff9f0a] tabular-nums">
-                    {formatNumber(distribution.carbsPct, isFa)}{isFa ? "٪" : "%"}
-                  </span>
-                </div>
-                <div className="text-2xl font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(distribution.carbsGrams, isFa)}{" "}
-                  <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                    {isFa ? "گرم / روز" : "g / day"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[var(--apple-text-secondary)] tabular-nums pt-1 border-t border-[#ff9f0a]/15">
-                  <span>
-                    {formatNumber(distribution.carbsKcal, isFa)} {isFa ? "کالری" : "kcal"}
-                  </span>
-                  <span>
-                    {formatNumber(distribution.carbsPerKg, isFa, 1)}{" "}
-                    {isFa ? "گرم/کیلوگرم" : "g/kg"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Fat */}
-              <div className="p-4 rounded-2xl bg-[var(--macro-fat-bg)] border border-[#ff375f]/25 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#ff375f]">
-                    <Droplet className="w-4 h-4 stroke-[2.2]" />
-                    <span className="text-xs font-bold">{isFa ? "چربی سالم" : "Healthy Fat"}</span>
-                  </div>
-                  <span className="text-xs font-bold text-[#ff375f] tabular-nums">
-                    {formatNumber(distribution.fatPct, isFa)}{isFa ? "٪" : "%"}
-                  </span>
-                </div>
-                <div className="text-2xl font-extrabold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(distribution.fatGrams, isFa)}{" "}
-                  <span className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-                    {isFa ? "گرم / روز" : "g / day"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[var(--apple-text-secondary)] tabular-nums pt-1 border-t border-[#ff375f]/15">
-                  <span>
-                    {formatNumber(distribution.fatKcal, isFa)} {isFa ? "کالری" : "kcal"}
-                  </span>
-                  <span>
-                    {formatNumber(distribution.fatPerKg, isFa, 1)}{" "}
-                    {isFa ? "گرم/کیلوگرم" : "g/kg"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Daily Micronutrient & Hydration Guidance */}
-            <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="p-3 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-0.5">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  {isFa ? "فیبر پیشنهادی" : "Fiber Target"}
-                </span>
-                <span className="text-sm sm:text-base font-bold tabular-nums text-[#30d158]">
-                  {formatNumber(distribution.fiberGrams, isFa)} {isFa ? "گرم" : "g"}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-0.5">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)] inline-flex items-center justify-center gap-1">
-                  <Droplets className="w-3 h-3 text-[#32ade6]" />
-                  <span>{isFa ? "آب روزانه" : "Hydration"}</span>
-                </span>
-                <span className="text-sm sm:text-base font-bold tabular-nums text-[#32ade6]">
-                  {formatNumber(distribution.waterGlasses, isFa)}{" "}
-                  {isFa ? "لیوان" : "glasses"}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col gap-0.5">
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  {isFa ? "سقف سدیم" : "Sodium Limit"}
-                </span>
-                <span className="text-sm sm:text-base font-bold tabular-nums text-[var(--apple-text-primary)]">
-                  {formatNumber(distribution.sodiumMg, isFa)}{" "}
-                  <span className="text-[11px] font-medium text-[var(--apple-text-secondary)]">
-                    mg
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <Button variant="secondary" size="lg" onClick={() => setStep(2)} className="gap-2">
-                <PrevArrow className="w-4 h-4" />
-                <span>{isFa ? "تنظیم هدف" : "Adjust Goal"}</span>
-              </Button>
-
-              <Button size="lg" onClick={handleFinish} className="gap-2 px-7">
+            ) : (
+              <Button size="lg" onClick={handleFinish} className="h-12 px-8 rounded-[4px] font-bold gap-2">
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>
                   {isRecalculate
-                    ? isFa
-                      ? "اعمال برنامه جدید"
-                      : "Apply New Plan"
-                    : isFa
-                    ? "شروع ردیابی تغذیه"
-                    : "Start Tracking"}
+                    ? isFa ? "اعمال برنامه جدید" : "Apply new plan"
+                    : isFa ? "شروع ردیابی" : "Start tracking"}
                 </span>
               </Button>
+            )}
+          </div>
+        </main>
+
+        {/* RIGHT 5 COLS: LIVE SOLID KLEIN ULTRAMARINE READOUT SLAB */}
+        <aside className="lg:col-span-5 ns-cobalt-slab p-6 sm:p-8 lg:p-12 flex flex-col justify-between gap-10 text-white">
+          <div className="relative z-10 flex items-center justify-between text-xs text-white/75 border-b border-white/20 pb-4">
+            <span className="font-medium">
+              {step === 1
+                ? isFa ? "کالری نگهداری (TDEE)" : "Estimated maintenance (TDEE)"
+                : step === 2
+                ? isFa ? "هدف کالری روزانه" : "Daily calorie target"
+                : isFa ? "برنامه متوازن روزانه" : "Daily macro target"}
+            </span>
+            <span className="font-bold text-white tabular-nums">
+              {formatNumber(step, isFa)} / {formatNumber(3, isFa)}
+            </span>
+          </div>
+
+          <div className="relative z-10 flex flex-col gap-3">
+            <div className="font-extrabold tabular-nums leading-[0.95] tracking-tight text-[clamp(3.25rem,6vw,5.25rem)]">
+              {formatNumber(step === 1 ? liveTdee : step === 2 ? effectiveTargetCalories : distribution.targetCalories, isFa)}
             </div>
-          </section>
-        )}
-      </main>
+            <div className="text-sm text-white/80 tabular-nums">
+              {step === 1
+                ? isFa
+                  ? "کیلوکالری در روز بر اساس مشخصات فعلی"
+                  : "kcal per day at your current activity level"
+                : step === 2
+                ? calorieDeltaFromTdee === 0
+                  ? isFa ? "برابر با کالری نگهداری شما" : "Matches your estimated maintenance"
+                  : calorieDeltaFromTdee < 0
+                  ? isFa ? `${formatNumber(Math.abs(calorieDeltaFromTdee), true)} کالری کسری روزانه` : `${formatNumber(Math.abs(calorieDeltaFromTdee), false)} kcal below maintenance`
+                  : isFa ? `${formatNumber(calorieDeltaFromTdee, true)} کالری مازاد روزانه` : `${formatNumber(calorieDeltaFromTdee, false)} kcal above maintenance`
+                : isFa
+                  ? `${formatNumber(distribution.totalMacroKcal, true)} کالری محاسبه‌شده`
+                  : `${formatNumber(distribution.totalMacroKcal, false)} kcal balanced across macros`}
+            </div>
+
+            {/* Live Macro Split Bar on Steps 2–3, Step Bar on Step 1 */}
+            <div className="w-full h-2 flex overflow-hidden mt-2 bg-white/20">
+              {step === 1 ? (
+                <div className="h-full bg-white transition-all duration-500" style={{ width: "33.3%" }} />
+              ) : (
+                <>
+                  <div style={{ width: `${distribution.proteinPct}%` }} className="h-full bg-white transition-[width] duration-300" />
+                  <div style={{ width: `${distribution.carbsPct}%` }} className="h-full bg-white/65 transition-[width] duration-300" />
+                  <div style={{ width: `${distribution.fatPct}%` }} className="h-full bg-white/35 transition-[width] duration-300" />
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/20 pt-5 tabular-nums">
+            {step === 1 ? (
+              <>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-white/75">{isFa ? "متابولیسم پایه" : "Basal (BMR)"}</span>
+                  <span className="text-xl font-bold leading-none">{formatNumber(liveBmr, isFa)}</span>
+                  <span className="text-[10px] text-white/65">kcal</span>
+                </div>
+                <div className="flex flex-col gap-1 border-s border-white/20 ps-4">
+                  <span className="text-[11px] text-white/75">{isFa ? "شاخص BMI" : "Body mass"}</span>
+                  <span className="text-xl font-bold leading-none">{formatNumber(liveBmi.bmi, isFa, 1)}</span>
+                  <span className="text-[10px] text-white/65">{bmiLabel(liveBmi.category)}</span>
+                </div>
+                <div className="flex flex-col gap-1 border-s border-white/20 ps-4">
+                  <span className="text-[11px] text-white/75">{isFa ? "قد / وزن" : "Profile"}</span>
+                  <span className="text-base font-bold leading-tight">{formatNumber(parsedWeight, isFa)} kg</span>
+                  <span className="text-[10px] text-white/65">{formatNumber(parsedHeight, isFa)} cm</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-white/75">{isFa ? "پروتئین" : "Protein"}</span>
+                  <span className="text-xl font-bold leading-none">{formatNumber(distribution.proteinGrams, isFa)}g</span>
+                  <span className="text-[10px] text-white/65">{formatNumber(distribution.proteinPct, isFa)}%</span>
+                </div>
+                <div className="flex flex-col gap-1 border-s border-white/20 ps-4">
+                  <span className="text-[11px] text-white/75">{isFa ? "کربوهیدرات" : "Carbs"}</span>
+                  <span className="text-xl font-bold leading-none">{formatNumber(distribution.carbsGrams, isFa)}g</span>
+                  <span className="text-[10px] text-white/65">{formatNumber(distribution.carbsPct, isFa)}%</span>
+                </div>
+                <div className="flex flex-col gap-1 border-s border-white/20 ps-4">
+                  <span className="text-[11px] text-white/75">{isFa ? "چربی" : "Fat"}</span>
+                  <span className="text-xl font-bold leading-none">{formatNumber(distribution.fatGrams, isFa)}g</span>
+                  <span className="text-[10px] text-white/65">{formatNumber(distribution.fatPct, isFa)}%</span>
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 };

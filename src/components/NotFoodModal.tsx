@@ -1,5 +1,5 @@
 import React from "react";
-import { UtensilsCrossed, Camera, Info } from "lucide-react";
+import { UtensilsCrossed, Camera, Info } from "./icons";
 import { NotFoodState, UserProfile } from "../types";
 import { TRANSLATIONS } from "../translations";
 import {
@@ -28,11 +28,12 @@ export const NotFoodModal: React.FC<NotFoodModalProps> = ({
 }) => {
   if (!notFoodState) return null;
 
-  const currentLang = userProfile.language || "fa";
+  const currentLang = userProfile.language || "en";
   const isFa = currentLang === "fa";
-  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.fa || TRANSLATIONS.en;
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
 
-  const detectedName = notFoodState.detectedObject &&
+  const detectedName =
+    notFoodState.detectedObject &&
     notFoodState.detectedObject !== "Not Food" &&
     notFoodState.detectedObject !== "غیرخوراکی" &&
     notFoodState.detectedObject !== "Not a food item"
@@ -41,108 +42,82 @@ export const NotFoodModal: React.FC<NotFoodModalProps> = ({
 
   const handleScanAgain = () => {
     onClose();
-    if (onScanAgain) {
-      onScanAgain();
-    }
+    onScanAgain?.();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
         dir={isFa ? "rtl" : "ltr"}
-        className="max-w-md w-[92vw] sm:w-full p-0 overflow-hidden rounded-[28px] border-[var(--apple-border)] bg-[var(--apple-surface)]/95 backdrop-blur-2xl shadow-2xl transition-all"
+        className="max-w-md w-[92vw] sm:w-full p-0 gap-0 overflow-hidden rounded-[4px] border-[var(--ns-border-strong)] bg-[var(--ns-surface)] shadow-2xl"
       >
-        <div className="p-6 sm:p-7 flex flex-col items-center text-center gap-4">
-          {/* MINIMALIST HERO ICON */}
-          <div className="relative flex items-center justify-center">
-            <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-500 dark:text-rose-400 flex items-center justify-center border border-rose-500/20 shadow-xs">
-              <UtensilsCrossed className="w-6 h-6 stroke-[2]" />
-            </div>
-            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] font-bold shadow-xs">
-              ✕
-            </span>
-          </div>
+        {/* Top Signal Bar */}
+        <div className="h-1 w-full bg-[var(--ns-ruby)]" />
 
-          {/* HEADER & BADGE */}
-          <DialogHeader className="flex flex-col items-center gap-1.5 p-0 text-center">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-              <span>{t.notFoodBadge || (isFa ? "شیء غیرخوراکی" : "Non-Food Item")}</span>
+        <div className="p-6 flex flex-col gap-5">
+          <DialogHeader className="text-start space-y-2 pe-10">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ns-ruby)]">
+              <UtensilsCrossed className="w-4 h-4" />
+              <span>{t.notFoodBadge || (isFa ? "شیء غیرخوراکی" : "Non-food item")}</span>
             </div>
-
-            <DialogTitle className="text-lg sm:text-xl font-bold tracking-tight text-[var(--apple-text-primary)]">
-              {isFa ? "ماده غذایی شناسایی نشد" : "No Food Detected"}
+            <DialogTitle className="font-display font-extrabold text-2xl tracking-tight text-[var(--ns-ink)] leading-tight">
+              {isFa ? "ماده غذایی شناسایی نشد" : "No food detected"}
             </DialogTitle>
-
-            <DialogDescription className="text-xs sm:text-sm text-[var(--apple-text-secondary)] leading-relaxed max-w-sm mt-0.5">
+            <DialogDescription className="text-xs sm:text-sm text-[var(--ns-ink-secondary)] leading-relaxed">
               {notFoodState.reason || t.notFoodTitle}
             </DialogDescription>
           </DialogHeader>
 
-          {/* MINIMALIST PREVIEW CARD (IF IMAGE AVAILABLE) */}
           {notFoodState.preview && (
-            <div className="relative w-full rounded-2xl overflow-hidden border border-[var(--apple-border)] bg-[var(--apple-surface-secondary)]/50 aspect-[16/10] max-h-48 group shadow-inner">
+            <div className="relative w-full overflow-hidden border border-[var(--ns-border)] bg-[var(--ns-bg)] aspect-[16/10] max-h-48">
               <img
                 src={notFoodState.preview}
                 alt={detectedName || "Non-food item"}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
-
               {detectedName && (
-                <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs">
-                  <span className="text-white/70 text-[11px] font-normal">
-                    {t.detectedObject || (isFa ? "تشخیص:" : "Identified:")}
-                  </span>
-                  <span className="font-semibold truncate">
-                    {detectedName}
-                  </span>
+                <div className="absolute bottom-0 inset-x-0 px-3 py-2 bg-black/75 text-white text-xs flex items-center justify-between gap-2">
+                  <span className="text-white/70">{t.detectedObject || (isFa ? "تشخیص:" : "Detected:")}</span>
+                  <span className="font-semibold truncate">{detectedName}</span>
                 </div>
               )}
             </div>
           )}
 
-          {/* DETECTED OBJECT CHIP (IF NO PREVIEW AVAILABLE) */}
           {!notFoodState.preview && detectedName && (
-            <div className="w-full px-3.5 py-2 rounded-xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex items-center justify-between text-xs">
-              <span className="text-[var(--apple-text-secondary)]">
+            <div className="px-4 py-3 border border-[var(--ns-border)] bg-[var(--ns-bg)] flex items-center justify-between text-xs">
+              <span className="text-[var(--ns-ink-secondary)]">
                 {t.detectedObject || (isFa ? "مورد مشاهده‌شده:" : "Detected:")}
               </span>
-              <span className="font-semibold text-rose-500 dark:text-rose-400">
-                {detectedName}
-              </span>
+              <span className="font-semibold text-[var(--ns-ruby)]">{detectedName}</span>
             </div>
           )}
 
-          {/* SUBTLE GUIDANCE MICRO-CARD */}
-          <div className="w-full p-3 rounded-2xl bg-[var(--apple-surface-secondary)]/70 border border-[var(--apple-border)] flex items-start gap-2.5 text-[11px] text-[var(--apple-text-secondary)] text-start leading-relaxed">
-            <Info className="w-4 h-4 text-[var(--apple-text-tertiary)] shrink-0 mt-0.5" />
+          <div className="pt-3 border-t border-[var(--ns-border)] flex items-start gap-2.5 text-xs text-[var(--ns-ink-secondary)] leading-relaxed">
+            <Info className="w-4 h-4 text-[var(--ns-ink-tertiary)] shrink-0 mt-0.5" />
             <span>
               {isFa
-                ? "نوتریکن برای محاسبه تغذیه غذاها، نوشیدنی‌ها و جداول ارزش غذایی طراحی شده است. لطفاً عکسی از یک ماده خوراکی ثبت کنید."
-                : "NutriScan is designed to analyze meals, beverages, edible foods, and nutrition labels. Please photograph an edible item."}
+                ? "نوتری‌اسکن برای تحلیل غذاها، نوشیدنی‌ها و برچسب‌های تغذیه‌ای طراحی شده است."
+                : "NutriScan analyzes meals, beverages, edible foods, and nutrition labels. Photograph an edible item to read macros."}
             </span>
           </div>
+        </div>
 
-          {/* ACTIONS */}
-          <div className="w-full flex flex-col gap-2 pt-1">
-            <Button
-              onClick={handleScanAgain}
-              className="w-full h-11 rounded-2xl text-xs sm:text-sm font-semibold bg-[var(--apple-text-primary)] text-[var(--apple-surface)] hover:opacity-90 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Camera className="w-4 h-4 stroke-[2.2]" />
-              <span>{isFa ? "ثبت تصویر جدید" : "Take Another Photo"}</span>
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              className="w-full h-9 rounded-xl text-xs text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)] hover:bg-[var(--apple-surface-secondary)] cursor-pointer"
-            >
-              <span>{isFa ? "متوجه شدم" : "Dismiss"}</span>
-            </Button>
-          </div>
+        <div className="px-6 py-4 border-t border-[var(--ns-border)] flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            className="h-11 px-4 text-xs font-semibold rounded-[4px]"
+          >
+            {isFa ? "بستن" : "Dismiss"}
+          </Button>
+          <Button
+            onClick={handleScanAgain}
+            className="flex-1 h-11 text-xs sm:text-sm font-bold rounded-[4px]"
+          >
+            <Camera className="w-4 h-4" />
+            <span>{isFa ? "ثبت تصویر جدید" : "Take another photo"}</span>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

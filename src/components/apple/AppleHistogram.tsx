@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Utensils, Plus, Sparkles, Droplets, Check, AlertTriangle } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { Utensils, Sparkles } from "../icons";
 import { formatNumber } from "../../utils/formatters";
 
 export interface HistogramBarData {
@@ -39,151 +40,195 @@ export const AppleHistogram: React.FC<AppleHistogramProps> = ({
   isFa,
   rangeDays = 7
 }) => {
-  const [animated, setAnimated] = useState(false);
-  const [activeTooltip, setActiveTooltip] = useState<HistogramBarData | null>(null);
-
-  // Trigger bar grow animation on load or range/mode change
-  useEffect(() => {
-    setAnimated(false);
-    const t = setTimeout(() => setAnimated(true), 60);
-    return () => clearTimeout(t);
-  }, [bars, mode, rangeDays]);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredBar, setHoveredBar] = useState<HistogramBarData | null>(null);
 
   const maxDataVal = Math.max(...bars.map((b) => b.value), 0);
-  const maxScale = Math.max(goalValue * 1.35, maxDataVal * 1.25, 10);
+  const maxScale = Math.max(goalValue * 1.3, maxDataVal * 1.2, 10);
   const hasAnyData = bars.some((b) => b.value > 0);
+  const goalLineBottomPct = Math.min(Math.max(Math.round((goalValue / maxScale) * 100), 14), 82);
 
-  // Goal line position percentage from bottom
-  const goalLineBottomPct = Math.min(Math.max(Math.round((goalValue / maxScale) * 100), 14), 80);
+  const activeBar = hoveredBar || bars.find((b) => b.date === selectedDate) || bars[bars.length - 1] || null;
+
+  // Crisp GSAP staggered scaleY entrance whenever bars / mode / range change
+  useEffect(() => {
+    const root = chartRef.current;
+    if (!root) return;
+    const targets = root.querySelectorAll(".ns-hist-bar");
+    if (!targets.length) return;
+
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(targets, { scaleY: 1 });
+      return;
+    }
+
+    const tween = gsap.fromTo(
+      targets,
+      { scaleY: 0 },
+      {
+        scaleY: 1,
+        duration: 0.65,
+        stagger: { amount: 0.24, from: "start" },
+        ease: "power3.out",
+        overwrite: "auto"
+      }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [mode, rangeDays, bars.length]);
+
+  const gridLines = [25, 50, 75, 100];
 
   return (
-    <div className="relative w-full flex flex-col gap-3 select-none">
-      {/* Chart Canvas Area */}
-      <div className="relative h-64 sm:h-72 w-full p-4 sm:p-6 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col justify-end overflow-hidden transition-colors">
-        {/* Horizontal Dashed Goal Line */}
-        <div
-          className="absolute inset-x-4 sm:inset-x-6 border-t border-dashed border-[#30d158]/70 dark:border-[#30d158]/60 z-15 pointer-events-none flex items-center justify-start"
-          style={{ bottom: `${goalLineBottomPct}%` }}
-        >
-          <span className="bg-[var(--apple-surface)]/95 backdrop-blur-xs border border-[#30d158]/35 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold text-[#10b981] dark:text-[#30d158] shadow-xs tabular-nums -translate-y-1/2">
-            {goalLabel}
+    <div ref={chartRef} className="w-full flex flex-col border border-[var(--ns-border)] bg-[var(--ns-surface)] select-none">
+      {/* TOP INLINE READOUT & LEGEND BAR */}
+      <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--ns-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--ns-bg)]">
+        <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
+          <span className="text-xs font-semibold text-[var(--ns-ink-secondary)]">
+            {activeBar ? activeBar.shortLabel : "—"}
           </span>
+          <span className="text-xl sm:text-2xl font-bold text-[var(--ns-ink)] leading-none">
+            {activeBar ? formatNumber(activeBar.value, isFa) : "0"}
+            <span className="text-xs font-medium text-[var(--ns-ink-tertiary)] ms-1">{unit}</span>
+          </span>
+          {activeBar && typeof activeBar.mealCount === "number" && (
+            <span className="text-xs text-[var(--ns-ink-tertiary)]">
+              {formatNumber(activeBar.mealCount, isFa)} {isFa ? "وعده" : activeBar.mealCount === 1 ? "meal" : "meals"}
+            </span>
+          )}
         </div>
 
-        {/* Empty State Banner (Shown when no data exists for the period) */}
+        <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-[var(--ns-ink-secondary)]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 bg-[var(--ns-accent)]" />
+            <span>{isFa ? "امروز" : "Today"}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 bg-[var(--ns-emerald)]" />
+            <span>{isFa ? "در هدف" : "On goal"}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 bg-[var(--ns-saffron)]" />
+            <span>{isFa ? "فراتر" : "Over"}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[var(--ns-ink-tertiary)]">
+            <span className="w-4 border-t border-dashed border-[var(--ns-emerald)]" />
+            <span>{goalLabel}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* ARCHITECTURAL PLOT AREA */}
+      <div className="relative h-64 sm:h-80 w-full px-3 sm:px-6 pt-8 pb-3 flex flex-col justify-end overflow-hidden">
+        {/* Horizontal structural gridlines */}
+        {gridLines.map((pct) => (
+          <div
+            key={pct}
+            aria-hidden="true"
+            className="absolute inset-x-0 border-t border-[var(--ns-border)]/60 pointer-events-none"
+            style={{ bottom: `calc(${pct}% * 0.78 + 38px)` }}
+          />
+        ))}
+
+        {/* Dashed Target Line */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 border-t border-dashed border-[var(--ns-emerald)] z-10 pointer-events-none"
+          style={{ bottom: `calc(${goalLineBottomPct}% * 0.78 + 38px)` }}
+        />
+
+        {/* Empty State */}
         {!hasAnyData && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[var(--apple-surface)]/70 backdrop-blur-xs rounded-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#ff6947]/15 to-[#ff3b30]/15 border border-[#ff3b30]/20 flex items-center justify-center text-[#ff3b30] mb-3 shadow-xs">
-              <Utensils className="w-6 h-6 stroke-[2]" />
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[var(--ns-surface)]/92 backdrop-blur-xs">
+            <div className="w-11 h-11 bg-[var(--ns-accent)] text-white flex items-center justify-center mb-3">
+              <Utensils className="w-5 h-5" />
             </div>
-            <h4 className="text-sm sm:text-base font-bold text-[var(--apple-text-primary)] mb-1">
-              {isFa ? "هنوز وعده‌ای ثبت نشده" : "No meals logged yet"}
+            <h4 className="font-display font-bold text-lg text-[var(--ns-ink)] mb-1">
+              {isFa ? "هنوز وعده‌ای ثبت نشده" : "No entries yet"}
             </h4>
-            <p className="text-xs text-[var(--apple-text-secondary)] max-w-xs mb-4">
+            <p className="text-xs text-[var(--ns-ink-secondary)] max-w-xs mb-5">
               {isFa
-                ? "اولین وعده خود را اسکن یا ثبت کنید تا نمودار روزانه شما فعال شود."
-                : "Scan or record your first meal to activate your daily nutrition ring and chart."}
+                ? "اولین وعده را اسکن یا دستی ثبت کنید تا نمودار فعال شود."
+                : "Scan or log a meal to populate your chart."}
             </p>
             <button
               onClick={onGoToScanner}
               type="button"
-              className="btn-apple-primary px-5 py-2.5 text-xs font-semibold shadow-sm"
+              className="btn-apple-primary h-10 px-5 text-xs font-bold rounded-[4px]"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>{isFa ? "اسکن اولین وعده" : "Scan First Meal"}</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{isFa ? "رفتن به اسکنر" : "Open scanner"}</span>
             </button>
           </div>
         )}
 
-        {/* Floating Tooltip when a bar is selected / tapped */}
-        {activeTooltip && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none animate-[fadeIn_0.15s_ease-out]">
-            <div className="px-3 py-1.5 rounded-full bg-[var(--apple-surface)] border border-[var(--apple-border)] shadow-md text-xs font-semibold flex items-center gap-2">
-              <span className="text-[var(--apple-text-primary)]">{activeTooltip.shortLabel}:</span>
-              <span className="text-[#ff3b30] tabular-nums font-bold">
-                {formatNumber(activeTooltip.value, isFa)} {unit}
-              </span>
-              {typeof activeTooltip.mealCount === "number" && activeTooltip.mealCount > 0 && (
-                <span className="text-[11px] text-[var(--apple-text-tertiary)]">
-                  ({formatNumber(activeTooltip.mealCount, isFa)} {isFa ? "وعده" : "meals"})
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Bars Container - Scrollable with snap on mobile for 14-day range */}
-        <div className="relative z-10 flex items-end justify-between gap-2 sm:gap-3 h-full pt-6 overflow-x-auto no-scrollbar scroll-smooth">
+        {/* Bars Row */}
+        <div className="relative z-10 flex items-stretch justify-between gap-1.5 sm:gap-2.5 h-full overflow-x-auto no-scrollbar">
           {bars.map((bucket) => {
-            const rawHeightPct =
-              bucket.value > 0 ? Math.round((bucket.value / maxScale) * 100) : 4;
-            const barHeightPct = animated ? Math.min(Math.max(rawHeightPct, 6), 94) : 4;
+            const rawPct = bucket.value > 0 ? Math.round((bucket.value / maxScale) * 100) : 0;
+            const barPct = Math.min(Math.max(rawPct, bucket.value > 0 ? 5 : 0), 96);
             const isSelected = selectedDate === bucket.date;
 
-            // Bar color logic (Apple Fitness style)
-            let barStyle = "bg-black/[0.08] dark:bg-white/[0.1]";
+            let barColor = "var(--ns-border-strong)";
             if (bucket.value > 0) {
-              if (bucket.status === "over") {
-                // Amber when over limit (>105%)
-                barStyle = "bg-gradient-to-t from-[#d97706] to-[#ff9f0a] shadow-xs shadow-[#ff9f0a]/20";
-              } else if (bucket.status === "optimal" || bucket.value >= goalValue) {
-                // Green when on-target
-                barStyle = "bg-gradient-to-t from-[#10b981] to-[#30d158] shadow-xs shadow-[#30d158]/20";
-              } else if (bucket.isToday) {
-                // Today highlighted in signature orange-coral
-                barStyle = "bg-gradient-to-t from-[#ff6947] to-[#ff3b30] shadow-sm shadow-[#ff3b30]/30";
-              } else {
-                // Past days in neutral soft tone
-                barStyle = "bg-gradient-to-t from-slate-400/80 to-slate-300 dark:from-zinc-600 dark:to-zinc-500";
-              }
+              if (bucket.isToday) barColor = "var(--ns-accent)";
+              else if (bucket.status === "over") barColor = "var(--ns-saffron)";
+              else if (bucket.status === "optimal" || bucket.value >= goalValue) barColor = "var(--ns-emerald)";
+              else barColor = "var(--ns-ink-tertiary)";
             }
 
             return (
               <button
                 key={bucket.date}
                 type="button"
-                onClick={() => {
-                  onSelectDate(bucket.date);
-                  setActiveTooltip(bucket);
-                  setTimeout(() => setActiveTooltip(null), 3500);
-                }}
+                onClick={() => onSelectDate(bucket.date)}
+                onMouseEnter={() => setHoveredBar(bucket)}
+                onMouseLeave={() => setHoveredBar(null)}
+                onFocus={() => setHoveredBar(bucket)}
+                onBlur={() => setHoveredBar(null)}
                 aria-label={`${bucket.shortLabel}: ${formatNumber(bucket.value, isFa)} ${unit}`}
-                className={`group flex-1 min-w-[32px] sm:min-w-[40px] h-full flex flex-col items-center justify-end cursor-pointer rounded-xl p-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#ff3b30] focus-visible:outline-hidden ${
-                  isSelected ? "bg-black/[0.04] dark:bg-white/[0.06] scale-102" : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                className={`group flex-1 min-w-[34px] sm:min-w-[44px] h-full flex flex-col justify-end cursor-pointer transition-colors px-1 pt-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ns-accent)] ${
+                  isSelected ? "bg-[var(--ns-accent-soft)]" : "hover:bg-[var(--ns-surface-secondary)]/55"
                 }`}
               >
-                {/* Value top label */}
+                {/* Numeric Top Readout */}
                 <span
-                  className={`text-[10px] sm:text-xs font-semibold tabular-nums mb-1 transition-colors ${
+                  className={`text-[10px] sm:text-[11px] tabular-nums font-bold text-center mb-1.5 transition-colors ${
                     isSelected
-                      ? "text-[#ff3b30] font-bold"
+                      ? "text-[var(--ns-accent)]"
                       : bucket.value > 0
-                        ? "text-[var(--apple-text-primary)]"
-                        : "text-[var(--apple-text-tertiary)] opacity-60"
+                      ? "text-[var(--ns-ink)]"
+                      : "text-[var(--ns-ink-tertiary)]/50"
                   }`}
                 >
                   {bucket.value > 0 ? formatNumber(bucket.value, isFa) : "—"}
                 </span>
 
-                {/* Rounded-top bar */}
-                <div className="w-full max-w-[42px] flex-1 flex items-end justify-center">
-                  <div
-                    className={`w-full rounded-t-xl transition-all duration-500 ease-out group-hover:scale-y-102 origin-bottom ${barStyle} ${
-                      !hasAnyData ? "opacity-25" : ""
-                    }`}
-                    style={{ height: `${barHeightPct}%` }}
-                  />
+                {/* Sharp Bar Track */}
+                <div className="flex-1 w-full flex items-end justify-center">
+                  {bucket.value > 0 ? (
+                    <div
+                      className="ns-hist-bar w-full max-w-[46px] origin-bottom"
+                      style={{
+                        height: `${barPct}%`,
+                        backgroundColor: barColor
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full max-w-[46px] h-[2px] bg-[var(--ns-border-strong)]" />
+                  )}
                 </div>
 
-                {/* Day label footer */}
-                <div className="mt-2 text-center w-full truncate">
+                {/* Day Label Footer */}
+                <div className="mt-2.5 pt-2 border-t border-[var(--ns-border)] text-center w-full truncate">
                   <span
-                    className={`block text-[11px] sm:text-xs font-medium truncate ${
+                    className={`block text-[10px] sm:text-[11px] font-semibold truncate ${
                       isSelected
-                        ? "text-[#ff3b30] font-bold"
+                        ? "text-[var(--ns-accent)]"
                         : bucket.isToday
-                          ? "text-[var(--apple-text-primary)] font-semibold"
-                          : "text-[var(--apple-text-secondary)]"
+                        ? "text-[var(--ns-ink)]"
+                        : "text-[var(--ns-ink-secondary)]"
                     }`}
                   >
                     {bucket.shortLabel}
@@ -193,29 +238,6 @@ export const AppleHistogram: React.FC<AppleHistogramProps> = ({
             );
           })}
         </div>
-      </div>
-
-      {/* Clean 3-Item Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[var(--apple-text-secondary)]">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#ff6947] to-[#ff3b30]" />
-            <span>{isFa ? "امروز" : "Today"}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#30d158]" />
-            <span>{isFa ? "در محدوده هدف" : "Within Goal"}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ff9f0a]" />
-            <span>{isFa ? "فراتر از سقف (>۱۰۵٪)" : "Over Goal (>105%)"}</span>
-          </span>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--apple-text-tertiary)]">
-          <span className="w-3.5 border-t border-dashed border-[#30d158]" />
-          <span>{isFa ? "خط هدف روزانه" : "Daily Goal Line"}</span>
-        </span>
       </div>
     </div>
   );

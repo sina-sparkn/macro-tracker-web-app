@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { formatNumber } from "../../utils/formatters";
-import { Edit2 } from "lucide-react";
+import { Edit2 } from "../icons";
 import { Input } from "../ui/input";
 
 interface AppleEditableValueProps {
@@ -75,7 +75,7 @@ export const AppleEditableValue: React.FC<AppleEditableValueProps> = ({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={handleKeyDown}
-          className="w-24 sm:w-28 h-9 px-2.5 rounded-xl border-2 border-[var(--apple-accent)] text-base font-bold text-center tabular-nums shadow-xs"
+          className="w-24 sm:w-28 h-9 px-2.5 rounded-[3px] border-2 border-[var(--ns-accent)] font-display text-base font-bold text-center tabular-nums"
         />
         {unit && (
           <span className="text-xs font-medium text-[var(--apple-text-secondary)]">{unit}</span>
@@ -89,14 +89,14 @@ export const AppleEditableValue: React.FC<AppleEditableValueProps> = ({
       type="button"
       onClick={() => setIsEditing(true)}
       title={isFa ? "برای ویرایش مستقیم کلیک کنید" : "Click to edit directly"}
-      className={`group inline-flex items-baseline gap-1.5 px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-start ${className}`}
+      className={`group inline-flex items-baseline gap-1.5 px-2 py-1 -mx-2 -my-1 rounded-[3px] hover:bg-[var(--ns-surface-secondary)] transition-colors cursor-pointer text-start ${className}`}
     >
       {prefix && (
-        <span className="text-sm sm:text-base font-semibold text-[var(--apple-text-secondary)]">
+        <span className="text-sm sm:text-base font-semibold text-[var(--ns-ink-secondary)]">
           {prefix}
         </span>
       )}
-      <span className="text-base sm:text-lg font-bold text-[var(--apple-text-primary)] tabular-nums group-hover:text-[var(--apple-accent)] transition-colors">
+      <span className="font-display text-lg sm:text-xl font-bold text-[var(--ns-ink)] tabular-nums group-hover:text-[var(--ns-accent)] transition-colors">
         {formatNumber(value, isFa)}
       </span>
       {unit && (

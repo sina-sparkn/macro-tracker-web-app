@@ -10,7 +10,7 @@ export default function AndroidFrame({ children, dir = "ltr" }: AndroidFrameProp
     <div
       dir={dir}
       lang={dir === "rtl" ? "fa" : "en"}
-      className="min-h-screen w-full bg-[var(--apple-bg)] text-[var(--apple-text-primary)] flex flex-col font-sans transition-colors"
+      className="min-h-screen w-full ns-studio-canvas text-[var(--ns-ink)] flex flex-col transition-colors"
     >
       {children}
     </div>

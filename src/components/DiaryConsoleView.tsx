@@ -1,31 +1,26 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import {
   Trash2,
   Plus,
   BookOpen,
-  Calendar,
   Search,
   Check,
   X,
   Clock,
-  Droplets,
-  Flame,
   History,
-  Utensils,
-  BarChart3,
   Sparkles
-} from "lucide-react";
+} from "./icons";
 import { FoodLogItem, DailyTotals, UserProfile, ScannedLabel } from "../types";
-import { TRANSLATIONS } from "../translations";
-import { formatNumber, formatPriceDisplay, formatPercent, formatDaysRatio } from "../utils/formatters";
-import { AppleSegmentedControl, SegmentOption } from "./apple/AppleSegmentedControl";
-import { AppleStatTile } from "./apple/AppleStatTile";
+import { formatNumber, formatPriceDisplay, formatPercent, formatDaysRatio, formatMacroRatio } from "../utils/formatters";
 import { AppleHistogram, HistogramBarData } from "./apple/AppleHistogram";
-import { AppleSummaryCards } from "./apple/AppleSummaryCards";
 import { MealDrawerModal } from "./apple/MealDrawerModal";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Card, CardContent } from "./ui/card";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export interface SqliteDbStats {
   engine: string;
@@ -94,14 +89,10 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
   allHistoryItems,
   recentScans = [],
   onQuickLogRecentScan,
-  onSelectRecentScan,
-  onRemoveRecentScan,
   selectedDate,
   onSelectDate,
   dailyTotals,
   userProfile,
-  dbStats,
-  isSyncingDb = false,
   onDeleteLogItem,
   onClearLogs,
   onAddManualEntry,
@@ -109,18 +100,15 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
 }) => {
   const currentLang = userProfile.language || "en";
   const isFa = currentLang === "fa";
-  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+  const viewRef = useRef<HTMLDivElement | null>(null);
 
-  // Histogram view controls
-  const [histogramMode, setHistogramMode] = useState<"daily" | "water" | "distribution">("daily");
+  const [histogramMode, setHistogramMode] = useState<"daily" | "water">("daily");
   const [histogramRangeDays, setHistogramRangeDays] = useState<7 | 14>(7);
   const [waterDataVersion, setWaterDataVersion] = useState<number>(0);
 
-  // Search & filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmingClear, setConfirmingClear] = useState(false);
 
-  // Manual / Past Entry Modal State
   const [showAddPastModal, setShowAddPastModal] = useState(false);
   const [manualProductName, setManualProductName] = useState("");
   const [manualBrand, setManualBrand] = useState("");
@@ -136,24 +124,72 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
   const [manualServingSize, setManualServingSize] = useState("1 plate (350g)");
   const [manualPriceToman, setManualPriceToman] = useState("850000");
 
-  // Scan History Modal State
   const [showScanHistoryModal, setShowScanHistoryModal] = useState(false);
   const [scanHistoryTargetDate, setScanHistoryTargetDate] = useState(() =>
     selectedDate === "all" ? getLocalIsoDate(0) : selectedDate
   );
-  const [scanHistorySearch, setScanHistorySearch] = useState("");
   const [loggedScanHistoryId, setLoggedScanHistoryId] = useState<string | null>(null);
 
   const calorieGoal = userProfile.calorieGoal || 2000;
+  const proteinGoal = userProfile.proteinGoal || 80;
+  const carbsGoal = userProfile.carbsGoal || 250;
+  const fatGoal = userProfile.fatGoal || 65;
+  const sodiumGoal = userProfile.sodiumGoal || 2300;
+  const waterGoal = Math.min(10, Math.max(1, Math.round(userProfile.waterGoalGlasses || 8)));
 
-  // Listen to water updates
+  // Matching Scan hero curtain reveal
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
+        if (ctx.conditions?.reduceMotion) return;
+        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+        tl.from(".ns-hero-line", {
+          yPercent: 112,
+          duration: 0.8,
+          stagger: 0.08,
+          clearProps: "transform"
+        })
+          .from(
+            ".ns-hero-meta",
+            { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06, clearProps: "transform,opacity,visibility" },
+            "-=0.45"
+          )
+          .from(
+            ".ns-hero-slab-col",
+            { xPercent: isFa ? -6 : 6, autoAlpha: 0, duration: 0.65, ease: "power3.out", clearProps: "transform,opacity,visibility" },
+            "-=0.6"
+          )
+          .from(
+            ".ns-diary-stat",
+            { y: 14, autoAlpha: 0, duration: 0.45, stagger: 0.055, ease: "power2.out", clearProps: "transform,opacity,visibility" },
+            "-=0.35"
+          );
+
+        gsap.from(".ns-meal-row", {
+          y: 12,
+          autoAlpha: 0,
+          duration: 0.42,
+          stagger: { amount: 0.25, from: "start" },
+          ease: "power2.out",
+          clearProps: "transform,opacity,visibility",
+          scrollTrigger: {
+            trigger: ".ns-meal-ledger",
+            start: "top 92%",
+            once: true
+          }
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: viewRef, dependencies: [isFa], revertOnUpdate: true }
+  );
+
   useEffect(() => {
     const handleWaterSync = () => setWaterDataVersion((v) => v + 1);
     window.addEventListener("nutriscan_water_updated", handleWaterSync);
     return () => window.removeEventListener("nutriscan_water_updated", handleWaterSync);
   }, []);
-
-  const waterGoal = Math.min(10, Math.max(1, Math.round(userProfile.waterGoalGlasses || 8)));
 
   const getStoredWaterForDate = (isoDate: string) => {
     try {
@@ -172,16 +208,13 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
     return { glasses: 0, targetGlasses: waterGoal };
   };
 
-  // Build daily calorie histogram buckets (7 or 14 days, chronological)
+  const todayIso = getLocalIsoDate(0);
+
   const dailyHistogramBuckets = useMemo<HistogramBarData[]>(() => {
     const days: HistogramBarData[] = [];
-    const todayIso = getLocalIsoDate(0);
-
     for (let i = histogramRangeDays - 1; i >= 0; i--) {
       const iso = getLocalIsoDate(i);
-      const dayEntries = allHistoryItems.filter(
-        (item) => (item.entryDate || todayIso) === iso
-      );
+      const dayEntries = allHistoryItems.filter((item) => (item.entryDate || todayIso) === iso);
       const cals = dayEntries.reduce((sum, item) => sum + (item.caloriesTotal || 0), 0);
       const pct = calorieGoal > 0 ? Math.round((cals / calorieGoal) * 100) : 0;
 
@@ -202,13 +235,10 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
       });
     }
     return days;
-  }, [allHistoryItems, histogramRangeDays, calorieGoal, isFa]);
+  }, [allHistoryItems, histogramRangeDays, calorieGoal, isFa, todayIso]);
 
-  // Build daily water histogram buckets
   const dailyWaterBuckets = useMemo<HistogramBarData[]>(() => {
     const days: HistogramBarData[] = [];
-    const todayIso = getLocalIsoDate(0);
-
     for (let i = histogramRangeDays - 1; i >= 0; i--) {
       const iso = getLocalIsoDate(i);
       const data = getStoredWaterForDate(iso);
@@ -231,36 +261,8 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
       });
     }
     return days;
-  }, [histogramRangeDays, isFa, waterDataVersion, waterGoal]);
+  }, [histogramRangeDays, isFa, waterDataVersion, waterGoal, todayIso]);
 
-  // Calorie Distribution Brackets
-  const mealDistributionBins = useMemo<HistogramBarData[]>(() => {
-    const bins = [
-      { id: "bin-1", rangeEn: "0–250", rangeFa: "۰ تا ۲۵۰", min: 0, max: 250 },
-      { id: "bin-2", rangeEn: "250–500", rangeFa: "۲۵۰ تا ۵۰۰", min: 250, max: 500 },
-      { id: "bin-3", rangeEn: "500–750", rangeFa: "۵۰۰ تا ۷۵۰", min: 500, max: 750 },
-      { id: "bin-4", rangeEn: "750–1000", rangeFa: "۷۵۰ تا ۱,۰۰۰", min: 750, max: 1000 },
-      { id: "bin-5", rangeEn: "1000+", rangeFa: "۱,۰۰۰+", min: 1000, max: Infinity }
-    ];
-
-    return bins.map((bin) => {
-      const count = allHistoryItems.filter((item) => {
-        const c = item.caloriesTotal || 0;
-        return c >= bin.min && c < bin.max;
-      }).length;
-
-      return {
-        date: bin.id,
-        shortLabel: isFa ? bin.rangeFa : bin.rangeEn,
-        weekday: "",
-        value: count,
-        label: isFa ? bin.rangeFa : bin.rangeEn,
-        status: count > 0 ? "optimal" : "empty"
-      };
-    });
-  }, [allHistoryItems, isFa]);
-
-  // Stats Calculations
   const activeDays = dailyHistogramBuckets.filter((d) => d.value > 0);
   const totalPeriodCals = activeDays.reduce((acc, d) => acc + d.value, 0);
   const avgDailyCals = activeDays.length > 0 ? Math.round(totalPeriodCals / activeDays.length) : 0;
@@ -271,56 +273,38 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
   const daysOnTarget = activeDays.filter((d) => d.status === "optimal" || d.value >= calorieGoal).length;
   const adherencePct = activeDays.length > 0 ? Math.round((daysOnTarget / activeDays.length) * 100) : 0;
 
-  // Active chart bars based on mode
-  const activeBars =
-    histogramMode === "water"
-      ? dailyWaterBuckets
-      : histogramMode === "distribution"
-        ? mealDistributionBins
-        : dailyHistogramBuckets;
+  const activeBars = histogramMode === "water" ? dailyWaterBuckets : dailyHistogramBuckets;
 
-  const activeGoalValue =
-    histogramMode === "water" ? waterGoal : histogramMode === "distribution" ? 5 : calorieGoal;
+  const activeGoalValue = histogramMode === "water" ? waterGoal : calorieGoal;
 
   const activeGoalLabel =
     histogramMode === "water"
       ? isFa
-        ? `هدف: ${formatNumber(waterGoal, true)} لیوان (${formatNumber(waterGoal * 250, true)} ml)`
-        : `Target: ${formatNumber(waterGoal, false)} gl (${formatNumber(waterGoal * 250, false)} ml)`
-      : histogramMode === "distribution"
-        ? isFa
-          ? `شاخص تعادل`
-          : `Benchmark`
-        : isFa
-          ? `هدف: ${formatNumber(calorieGoal, true)} کالری`
-          : `Target: ${formatNumber(calorieGoal, false)} kcal`;
+        ? `هدف: ${formatNumber(waterGoal, true)} لیوان`
+        : `Target: ${formatNumber(waterGoal, false)} gl`
+      : isFa
+        ? `هدف: ${formatNumber(calorieGoal, true)} کالری`
+        : `Target: ${formatNumber(calorieGoal, false)} kcal`;
 
   const activeUnit =
     histogramMode === "water"
-      ? isFa
-        ? "لیوان"
-        : "glasses"
-      : histogramMode === "distribution"
-        ? isFa
-          ? "وعده"
-          : "meals"
-        : isFa
-          ? "کالری"
-          : "kcal";
+      ? isFa ? "لیوان" : "glasses"
+      : isFa ? "کالری" : "kcal";
 
-  // Filtered Meals List
-  const todayIso = getLocalIsoDate(0);
+  const calPercent = calorieGoal > 0 ? Math.min(Math.round((dailyTotals.calories / calorieGoal) * 100), 100) : 0;
+  const sodiumPercent = sodiumGoal > 0 ? Math.min(Math.round((dailyTotals.sodium / sodiumGoal) * 100), 100) : 0;
+  const currentSpend = userProfile.currency === "IRT" ? dailyTotals.costTomanTotal : dailyTotals.costUSDTotal;
+  const budgetCap = userProfile.currency === "IRT" ? userProfile.dailyBudgetToman : userProfile.dailyBudgetUSD;
+  const budgetPercent = budgetCap && budgetCap > 0 ? Math.min(Math.round((currentSpend / budgetCap) * 100), 100) : 0;
+
   const filteredDiaryItems = useMemo(() => {
-    let items = diaryItems;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      items = items.filter(
-        (item) =>
-          item.productName.toLowerCase().includes(q) ||
-          (item.brand && item.brand.toLowerCase().includes(q))
-      );
-    }
-    return items;
+    if (!searchQuery.trim()) return diaryItems;
+    const q = searchQuery.toLowerCase();
+    return diaryItems.filter(
+      (item) =>
+        item.productName.toLowerCase().includes(q) ||
+        (item.brand && item.brand.toLowerCase().includes(q))
+    );
   }, [diaryItems, searchQuery]);
 
   const handleManualSubmit = async (e: React.FormEvent) => {
@@ -351,8 +335,7 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
 
   const handleQuickAddScan = (item: ScannedLabel) => {
     if (onQuickLogRecentScan) {
-      const targetDate =
-        scanHistoryTargetDate || (selectedDate !== "all" ? selectedDate : todayIso);
+      const targetDate = scanHistoryTargetDate || (selectedDate !== "all" ? selectedDate : todayIso);
       onQuickLogRecentScan(item, targetDate, 1);
       const id = item.id || item.productName;
       setLoggedScanHistoryId(id);
@@ -360,140 +343,278 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
     }
   };
 
-  // Mode segmented options
-  const modeOptions: SegmentOption<"daily" | "water" | "distribution">[] = [
-    { id: "daily", label: isFa ? "کالری روزانه" : "Calories", icon: Flame },
-    { id: "water", label: isFa ? "مصرف آب" : "Water", icon: Droplets },
-    { id: "distribution", label: isFa ? "توزیع کالری" : "Brackets", icon: BarChart3 }
-  ];
-
-  const rangeOptions: SegmentOption<7 | 14>[] = [
-    { id: 7, label: isFa ? "۷ روز" : "7D" },
-    { id: 14, label: isFa ? "۱۴ روز" : "14D" }
-  ];
-
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-8 max-w-5xl mx-auto w-full select-none pb-28 lg:pb-12">
+    <div ref={viewRef} className="w-full flex flex-col select-none pb-20 lg:pb-0">
       {/* ====================================================================
-          1. PAGE HEADER (TITLE, DATE RANGE SUBTITLE, PRIMARY PILL / MOBILE FAB)
+          1. FULL-BLEED SPLIT HERO (MATCHING SCAN SECTION)
           ==================================================================== */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--apple-text-primary)]">
-            {isFa ? "خاطرات غذایی" : "Food Diary"}
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--apple-text-secondary)] mt-0.5">
-            {isFa
-              ? `${formatNumber(histogramRangeDays, true)} روز اخیر · ${formatShortDateLabel(getLocalIsoDate(histogramRangeDays - 1), true)} تا ${formatShortDateLabel(todayIso, true)}`
-              : `Last ${histogramRangeDays} days · ${formatShortDateLabel(getLocalIsoDate(histogramRangeDays - 1), false)} – ${formatShortDateLabel(todayIso, false)}`}
-          </p>
-        </div>
+      <section className="w-full grid grid-cols-1 lg:grid-cols-12 border-b border-[var(--ns-border)]">
+        {/* LEFT 7 COLS: Monumental Headline & Actions */}
+        <div className="lg:col-span-7 bg-[var(--ns-bg)] px-5 sm:px-8 lg:px-12 py-10 sm:py-14 lg:py-16 flex flex-col justify-between gap-10 lg:border-e border-[var(--ns-border)] min-h-[360px] lg:min-h-[440px]">
+          <div className="flex flex-col gap-5">
+            <h1 className="font-display font-extrabold text-[var(--ns-ink)] tracking-tight leading-[0.95] text-[clamp(2.5rem,5.5vw,4.8rem)]">
+              <span className="ns-reveal-mask">
+                <span className="ns-hero-line block">
+                  {isFa ? "هر وعده." : "EVERY MEAL"}
+                </span>
+              </span>
+              <span className="ns-reveal-mask">
+                <span className="ns-hero-line block">
+                  {isFa ? "هر روز." : "LOGGED IN"}
+                </span>
+              </span>
+              <span className="ns-reveal-mask">
+                <span className="ns-hero-line block text-[var(--ns-accent)]">
+                  {isFa ? "در دفتر شما." : "PRECISION."}
+                </span>
+              </span>
+            </h1>
 
-        {/* Desktop Actions */}
-        <div className="hidden sm:flex items-center gap-2.5">
-          {recentScans && recentScans.length > 0 && (
-            <button
-              onClick={() => {
-                setScanHistoryTargetDate(selectedDate === "all" ? todayIso : selectedDate);
-                setShowScanHistoryModal(true);
-              }}
-              type="button"
-              className="btn-apple-secondary h-11 px-4 text-xs font-semibold shadow-xs"
-            >
-              <History className="w-4 h-4 text-[#ff3b30]" />
-              <span>{isFa ? "سوابق اسکن" : "Scan History"}</span>
-            </button>
-          )}
-
-          <Button
-            onClick={() => setShowAddPastModal(true)}
-            className="h-11 px-5 text-xs font-semibold shadow-md rounded-full"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>{isFa ? "ثبت وعده در تاریخ دلخواه" : "Add Meal on Custom Date"}</span>
-          </Button>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          2. INSIGHTS CARD (HERO HISTOGRAM, SEGMENTED CONTROLS, 4 STAT TILES)
-          ==================================================================== */}
-      <Card className="apple-card border-[var(--apple-border)]">
-        <CardContent className="p-5 sm:p-7 flex flex-col gap-6">
-          {/* Controls Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--apple-border)]">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm sm:text-base font-bold text-[var(--apple-text-primary)]">
-              {histogramMode === "water"
-                ? isFa
-                  ? "نمودار هیدراتاسیون"
-                  : "Water Intake"
-                : histogramMode === "distribution"
-                  ? isFa
-                    ? "توزیع آماری وعده‌ها"
-                    : "Calorie Brackets"
-                  : isFa
-                    ? "نمودار دریافت کالری"
-                    : "Calorie Intake"}
-            </h2>
+            <p className="ns-hero-meta text-sm sm:text-base text-[var(--ns-ink-secondary)] max-w-[48ch] leading-relaxed">
+              {isFa
+                ? `${formatNumber(histogramRangeDays, true)} روز اخیر — ${formatShortDateLabel(getLocalIsoDate(histogramRangeDays - 1), true)} تا ${formatShortDateLabel(todayIso, true)}`
+                : `Reviewing ${histogramRangeDays} days, ${formatShortDateLabel(getLocalIsoDate(histogramRangeDays - 1), false)} to ${formatShortDateLabel(todayIso, false)}. Click any bar below to inspect that day’s entries.`}
+            </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            {/* Mode Switch */}
-            <AppleSegmentedControl
-              options={modeOptions}
-              value={histogramMode}
-              onChange={setHistogramMode}
-              className="w-full sm:w-auto"
-            />
+          <div className="ns-hero-meta flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+            <Button
+              size="lg"
+              onClick={() => setShowAddPastModal(true)}
+              className="h-14 px-8 text-sm sm:text-base font-bold rounded-[4px]"
+            >
+              <Plus className="w-5 h-5 stroke-[2.4]" />
+              <span>{isFa ? "ثبت وعده دستی" : "Add meal"}</span>
+            </Button>
 
-            {/* Range Switch (7 / 14 Days) */}
-            {histogramMode !== "distribution" && (
-              <AppleSegmentedControl
-                options={rangeOptions}
-                value={histogramRangeDays}
-                onChange={setHistogramRangeDays}
-                size="sm"
-                className="w-full sm:w-auto"
-              />
+            {recentScans.length > 0 && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  setScanHistoryTargetDate(selectedDate === "all" ? todayIso : selectedDate);
+                  setShowScanHistoryModal(true);
+                }}
+                className="h-14 px-7 text-sm sm:text-base font-semibold rounded-[4px]"
+              >
+                <History className="w-4 h-4" />
+                <span>{isFa ? "سوابق اسکن" : "From scan history"}</span>
+              </Button>
             )}
           </div>
         </div>
 
-        {/* 4 Clean Stat Tiles (Desktop: 4 columns, Mobile: 2x2 grid) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-          <AppleStatTile
-            label={isFa ? "میانگین روزانه" : "Daily Average"}
-            value={avgDailyCals > 0 ? formatNumber(avgDailyCals, isFa) : "—"}
-            unit={avgDailyCals > 0 ? (isFa ? "کالری" : "kcal") : undefined}
-            subtitle={isFa ? "در دوره انتخابی" : "Over active days"}
-          />
+        {/* RIGHT 5 COLS: Solid Klein Ultramarine Period Summary Slab */}
+        <div className="lg:col-span-5 ns-hero-slab-col flex">
+          <div className="ns-cobalt-slab w-full h-full p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8 text-white">
+            <div className="relative z-10 flex items-center justify-between text-xs text-white/75 border-b border-white/20 pb-4">
+              <span className="font-medium">
+                {isFa ? `میانگین ${formatNumber(histogramRangeDays, true)} روز اخیر` : `${histogramRangeDays}-day daily average`}
+              </span>
+              <span className="font-display font-bold text-white tabular-nums text-sm">
+                {activeDays.length > 0 ? formatPercent(adherencePct, isFa) : "—"}
+              </span>
+            </div>
 
-          <AppleStatTile
-            label={isFa ? "بیشترین دریافت" : "Highest Intake"}
-            value={peakDay.value > 0 ? formatNumber(peakDay.value, isFa) : "—"}
-            unit={peakDay.value > 0 ? (isFa ? "کالری" : "kcal") : undefined}
-            subtitle={peakDay.value > 0 ? `(${peakDay.shortLabel})` : isFa ? "ثبت نشده" : "None"}
-            accentColor={peakDay.value > 0 ? "#ff3b30" : undefined}
-          />
+            <div className="relative z-10 flex flex-col gap-3">
+              <div className="font-extrabold tabular-nums leading-[0.9] tracking-tight text-[clamp(3.25rem,5.5vw,5rem)]">
+                {avgDailyCals > 0 ? formatNumber(avgDailyCals, isFa) : "—"}
+              </div>
+              <div className="flex items-center justify-between text-xs sm:text-sm text-white/80 tabular-nums">
+                <span>
+                  {isFa ? `کالری میانگین در روزهای فعال` : "kcal avg on active days"}
+                </span>
+                <span className="font-semibold text-white">
+                  {isFa
+                    ? `سقف: ${formatNumber(calorieGoal, true)}`
+                    : `Goal: ${formatNumber(calorieGoal, false)}`}
+                </span>
+              </div>
 
-          <AppleStatTile
-            label={isFa ? "سقف هدف روزانه" : "Daily Goal Cap"}
-            value={formatNumber(calorieGoal, isFa)}
-            unit={isFa ? "کالری" : "kcal"}
-            subtitle={isFa ? "شاخص بهینه تغذیه" : "Personalized target"}
-            accentColor="#10b981"
-          />
+              <div className="w-full h-1.5 bg-white/20 overflow-hidden mt-1">
+                <div
+                  className="h-full w-full bg-white origin-left rtl:origin-right transition-transform duration-700 ease-out"
+                  style={{ transform: `scaleX(${Math.min(adherencePct, 100) / 100})` }}
+                />
+              </div>
+            </div>
 
-          <AppleStatTile
-            label={isFa ? "پایبندی به هدف" : "Goal Adherence"}
-            value={activeDays.length > 0 ? formatDaysRatio(daysOnTarget, activeDays.length, isFa) : "—"}
-            subtitle={activeDays.length > 0 ? `(${formatPercent(adherencePct, isFa)})` : isFa ? "بدون داده" : "No data"}
-            accentColor={adherencePct >= 70 ? "#10b981" : undefined}
-          />
+            <div className="relative z-10 grid grid-cols-3 gap-4 border-t border-white/20 pt-5 tabular-nums">
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className="text-[11px] text-white/75">{isFa ? "بیشترین" : "Peak day"}</span>
+                <span className="text-xl font-bold leading-none">
+                  {peakDay.value > 0 ? formatNumber(peakDay.value, isFa) : "—"}
+                </span>
+                <span className="text-[10px] text-white/65 truncate">{peakDay.value > 0 ? peakDay.shortLabel : "—"}</span>
+              </div>
+
+              <div className="flex flex-col gap-1 min-w-0 border-s border-white/20 ps-4">
+                <span className="text-[11px] text-white/75">{isFa ? "روزهای هدف" : "On target"}</span>
+                <span className="text-xl font-bold leading-none">
+                  {activeDays.length > 0 ? formatDaysRatio(daysOnTarget, activeDays.length, isFa) : "—"}
+                </span>
+                <span className="text-[10px] text-white/65">{isFa ? "روز" : "days"}</span>
+              </div>
+
+              <div className="flex flex-col gap-1 min-w-0 border-s border-white/20 ps-4">
+                <span className="text-[11px] text-white/75">{isFa ? "کل وعده‌ها" : "Logged"}</span>
+                <span className="text-xl font-bold leading-none">
+                  {formatNumber(allHistoryItems.length, isFa)}
+                </span>
+                <span className="text-[10px] text-white/65">{isFa ? "مورد" : "entries"}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          2. FULL-BLEED 4-COLUMN HAIRLINE METRIC SPECIMEN STRIP
+          ==================================================================== */}
+      <section className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-b border-[var(--ns-border)] bg-[var(--ns-surface)]">
+        {/* Selected Date Calories */}
+        <div className="ns-diary-stat p-6 sm:p-8 flex flex-col justify-between gap-4 border-b sm:border-b-0 sm:border-e border-[var(--ns-border)]">
+          <div className="flex items-center justify-between text-xs text-[var(--ns-ink-secondary)]">
+            <span>{selectedDate === "all" ? (isFa ? "مجموع کل کالری" : "Total calories") : (isFa ? "کالری روز انتخابی" : "Day calories")}</span>
+            <span className="font-bold text-[var(--ns-accent)] tabular-nums">{formatNumber(calPercent, isFa)}%</span>
+          </div>
+          <div className="text-3xl sm:text-4xl font-extrabold text-[var(--ns-ink)] tabular-nums leading-none tracking-tight">
+            {formatNumber(dailyTotals.calories, isFa)}
+            <span className="text-xs font-medium text-[var(--ns-ink-tertiary)] ms-1.5">kcal</span>
+          </div>
+          <div className="w-full h-1.5 bg-[var(--ns-border)] overflow-hidden">
+            <div
+              className="h-full w-full bg-[var(--ns-accent)] origin-left rtl:origin-right transition-transform duration-500"
+              style={{ transform: `scaleX(${calPercent / 100})` }}
+            />
+          </div>
         </div>
 
-        {/* Apple Fitness-Style Chart */}
+        {/* Macros Split */}
+        <div className="ns-diary-stat p-6 sm:p-8 flex flex-col justify-between gap-3 border-b lg:border-b-0 lg:border-e border-[var(--ns-border)]">
+          <span className="text-xs text-[var(--ns-ink-secondary)]">{isFa ? "تراز درشت‌مغذی‌ها" : "Nutrient balance"}</span>
+          <div className="flex flex-col gap-2 text-xs tabular-nums">
+            <div className="flex justify-between items-center">
+              <span className="inline-flex items-center gap-2 text-[var(--ns-ink-secondary)]">
+                <span className="w-2 h-2 bg-[var(--ns-cobalt)]" />
+                <span>{isFa ? "پروتئین" : "Protein"}</span>
+              </span>
+              <span className="font-bold text-[var(--ns-ink)]">{formatMacroRatio(dailyTotals.protein, proteinGoal, isFa)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="inline-flex items-center gap-2 text-[var(--ns-ink-secondary)]">
+                <span className="w-2 h-2 bg-[var(--ns-saffron)]" />
+                <span>{isFa ? "کربوهیدرات" : "Carbs"}</span>
+              </span>
+              <span className="font-bold text-[var(--ns-ink)]">{formatMacroRatio(dailyTotals.carbs, carbsGoal, isFa)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="inline-flex items-center gap-2 text-[var(--ns-ink-secondary)]">
+                <span className="w-2 h-2 bg-[var(--ns-ruby)]" />
+                <span>{isFa ? "چربی" : "Fat"}</span>
+              </span>
+              <span className="font-bold text-[var(--ns-ink)]">{formatMacroRatio(dailyTotals.fat, fatGoal, isFa)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Spend */}
+        <div className="ns-diary-stat p-6 sm:p-8 flex flex-col justify-between gap-4 border-b sm:border-b-0 sm:border-e border-[var(--ns-border)]">
+          <div className="flex items-center justify-between text-xs text-[var(--ns-ink-secondary)]">
+            <span>{isFa ? "هزینه وعده‌ها" : "Meal spend"}</span>
+            <span className="font-bold text-[var(--ns-emerald)] tabular-nums">{formatNumber(budgetPercent, isFa)}%</span>
+          </div>
+          <div className="text-3xl sm:text-4xl font-extrabold text-[var(--ns-ink)] tabular-nums leading-none tracking-tight truncate">
+            {userProfile.hidePrices
+              ? isFa ? "فقط کالری" : "Hidden"
+              : formatPriceDisplay(dailyTotals.costTomanTotal, dailyTotals.costUSDTotal, userProfile)}
+          </div>
+          <div className="w-full h-1.5 bg-[var(--ns-border)] overflow-hidden">
+            <div
+              className="h-full w-full origin-left rtl:origin-right transition-transform duration-500"
+              style={{
+                backgroundColor: budgetPercent > 100 ? "var(--ns-saffron)" : "var(--ns-emerald)",
+                transform: `scaleX(${budgetPercent / 100})`
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Sodium */}
+        <div className="ns-diary-stat p-6 sm:p-8 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between text-xs text-[var(--ns-ink-secondary)]">
+            <span>{isFa ? "سقف سدیم" : "Sodium limit"}</span>
+            <span className="font-bold text-[var(--ns-ink)] tabular-nums">{formatNumber(sodiumPercent, isFa)}%</span>
+          </div>
+          <div className="text-3xl sm:text-4xl font-extrabold text-[var(--ns-ink)] tabular-nums leading-none tracking-tight">
+            {formatNumber(dailyTotals.sodium, isFa)}
+            <span className="text-xs font-medium text-[var(--ns-ink-tertiary)] ms-1.5">mg</span>
+          </div>
+          <div className="w-full h-1.5 bg-[var(--ns-border)] overflow-hidden">
+            <div
+              className="h-full w-full origin-left rtl:origin-right transition-transform duration-500"
+              style={{
+                backgroundColor: sodiumPercent > 100 ? "var(--ns-ruby)" : "var(--ns-saffron)",
+                transform: `scaleX(${sodiumPercent / 100})`
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. FULL-BLEED HISTOGRAM STUDIO BAND
+          ==================================================================== */}
+      <section className="w-full px-5 sm:px-8 lg:px-12 py-10 sm:py-12 border-b border-[var(--ns-border)] bg-[var(--ns-bg)] flex flex-col gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--ns-border)] pb-4">
+          <h2 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-[var(--ns-ink)]">
+            {histogramMode === "water"
+              ? isFa ? "نمودار مصرف آب" : "Water intake"
+              : isFa ? "نمودار دریافت کالری" : "Calorie intake"}
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: "daily" as const, label: isFa ? "کالری" : "Calories" },
+                  { id: "water" as const, label: isFa ? "آب" : "Water" }
+                ]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setHistogramMode(m.id)}
+                  className={`px-3 py-1.5 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
+                    histogramMode === m.id
+                      ? "border-[var(--ns-accent)] text-[var(--ns-ink)] font-bold"
+                      : "border-transparent text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex border border-[var(--ns-border)] rounded-[3px] p-0.5">
+              {([7, 14] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setHistogramRangeDays(d)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-[2px] cursor-pointer transition-colors ${
+                    histogramRangeDays === d
+                      ? "bg-[var(--ns-ink)] text-[var(--ns-surface)]"
+                      : "text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)]"
+                  }`}
+                >
+                  {isFa ? `${formatNumber(d, true)} روز` : `${d}D`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <AppleHistogram
           mode={histogramMode}
           bars={activeBars}
@@ -506,70 +627,57 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
           isFa={isFa}
           rangeDays={histogramRangeDays}
         />
-        </CardContent>
-      </Card>
-
-      {/* ====================================================================
-          3. SUMMARY CARDS (CALORIES TODAY, NUTRIENTS, COST, SODIUM)
-          ==================================================================== */}
-      <section className="flex flex-col gap-3">
-        <h3 className="text-sm sm:text-base font-bold text-[var(--apple-text-primary)]">
-          {isFa ? "شاخص‌های روزانه" : "Daily Metrics"}
-        </h3>
-        <AppleSummaryCards
-          dailyTotals={dailyTotals}
-          userProfile={userProfile}
-          isFa={isFa}
-        />
       </section>
 
       {/* ====================================================================
-          4. LOGGED MEALS LIST (FOR SELECTED DATE)
+          4. FULL-BLEED LOGGED MEALS LEDGER
           ==================================================================== */}
-      <section className="flex flex-col gap-4">
-        {/* Section Header & Search Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm sm:text-base font-bold text-[var(--apple-text-primary)]">
+      <section className="w-full px-5 sm:px-8 lg:px-12 py-10 sm:py-12 border-b border-[var(--ns-border)] bg-[var(--ns-surface)] flex flex-col gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--ns-border)] pb-4">
+          <div className="flex items-baseline gap-3">
+            <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-[var(--ns-ink)]">
               {selectedDate === "all"
-                ? isFa
-                  ? `همه وعده‌ها (${formatNumber(filteredDiaryItems.length, true)})`
-                  : `All Recorded Meals (${filteredDiaryItems.length})`
+                ? isFa ? "همه وعده‌ها" : "All meals"
                 : isFa
-                  ? `وعده‌های ${formatShortDateLabel(selectedDate, true)} (${formatNumber(filteredDiaryItems.length, true)})`
-                  : `Meals on ${formatShortDateLabel(selectedDate, false)} (${filteredDiaryItems.length})`}
+                  ? `وعده‌های ${formatShortDateLabel(selectedDate, true)}`
+                  : selectedDate === todayIso
+                    ? "Today’s meals"
+                    : selectedDate === getLocalIsoDate(1)
+                      ? "Yesterday’s meals"
+                      : `Meals on ${formatShortDateLabel(selectedDate, false)}`}
             </h3>
+            <span className="font-display text-sm font-bold text-[var(--ns-accent)] tabular-nums">
+              {formatNumber(filteredDiaryItems.length, isFa)}
+            </span>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Search Input */}
-            <div className="relative flex-1 sm:w-60">
-              <Search className="w-3.5 h-3.5 text-[var(--apple-text-tertiary)] absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 text-[var(--ns-ink-tertiary)] absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isFa ? "جستجو در وعده‌ها..." : "Search meals..."}
-                className="h-9 pl-9 pr-9 rtl:pl-9 rtl:pr-9 text-xs rounded-full bg-[var(--apple-surface)] border-[var(--apple-border)] text-[var(--apple-text-primary)] placeholder-[var(--apple-text-tertiary)]"
+                className="h-9 pl-9 pr-8 text-xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 rtl:right-auto rtl:left-2.5 top-1/2 -translate-y-1/2 text-[var(--apple-text-tertiary)] hover:text-[var(--apple-text-primary)] p-1 cursor-pointer"
+                  className="absolute right-2.5 rtl:right-auto rtl:left-2.5 top-1/2 -translate-y-1/2 text-[var(--ns-ink-tertiary)] hover:text-[var(--ns-ink)] cursor-pointer"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Quick Clear All button if items exist */}
             {filteredDiaryItems.length > 0 && !confirmingClear && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => setConfirmingClear(true)}
-                className="h-9 px-3 text-xs text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-full"
+                className="h-9 px-3 text-xs text-red-500 border-red-500/30 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{isFa ? "پاکسازی" : "Clear"}</span>
@@ -577,170 +685,141 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
             )}
 
             {confirmingClear && (
-              <div className="flex items-center gap-1.5 p-1 rounded-full bg-red-500/10 border border-red-500/20 text-xs">
-                <span className="text-red-500 px-2 font-medium">
-                  {isFa ? "حذف شود؟" : "Confirm?"}
-                </span>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
+              <div className="flex items-center gap-1.5 border border-red-500/40 bg-red-500/10 px-2 py-1 rounded-[3px] text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
                     onClearLogs(selectedDate === "all" ? undefined : selectedDate);
                     setConfirmingClear(false);
                   }}
-                  className="h-7 px-2.5 text-xs rounded-full"
+                  className="px-2 py-0.5 bg-red-600 text-white font-semibold rounded-[2px] cursor-pointer"
                 >
-                  {isFa ? "بله" : "Yes"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
+                  {isFa ? "حذف" : "Confirm"}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setConfirmingClear(false)}
-                  className="h-7 px-2.5 text-xs rounded-full"
+                  className="px-2 py-0.5 text-[var(--ns-ink)] font-medium cursor-pointer"
                 >
-                  {isFa ? "انصراف" : "No"}
-                </Button>
+                  {isFa ? "انصراف" : "Cancel"}
+                </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Meal List Items or Empty State */}
         {filteredDiaryItems.length === 0 ? (
-          <Card className="apple-card border-[var(--apple-border)] p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-            <div className="w-14 h-14 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex items-center justify-center text-[var(--apple-text-secondary)] mb-3">
-              <BookOpen className="w-6 h-6 stroke-[1.8] opacity-75" />
-            </div>
-            <h4 className="text-base font-bold text-[var(--apple-text-primary)] mb-1">
-              {isFa ? "هیچ وعده‌ای در این تاریخ ثبت نشده" : "No Meals Recorded for This Date"}
+          <div className="py-16 text-center flex flex-col items-center justify-center border border-dashed border-[var(--ns-border-strong)] rounded-[4px]">
+            <BookOpen className="w-7 h-7 text-[var(--ns-ink-tertiary)] mb-3" />
+            <h4 className="font-display font-bold text-lg text-[var(--ns-ink)] mb-1">
+              {isFa ? "هیچ وعده‌ای در این تاریخ ثبت نشده" : "No meals logged for this date"}
             </h4>
-            <p className="text-xs text-[var(--apple-text-secondary)] max-w-sm mb-5 leading-relaxed">
+            <p className="text-xs text-[var(--ns-ink-secondary)] max-w-sm mb-6">
               {isFa
-                ? "می‌توانید با دوربین وعده جدید را اسکن کرده یا آن را به صورت دستی ثبت نمایید."
-                : "You can scan your food label using the camera or manually record a past meal."}
+                ? "می‌توانید با دوربین وعده جدید را اسکن کرده یا آن را به صورت دستی ثبت کنید."
+                : "Scan a dish with the camera or record a meal manually."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Button
-                onClick={onGoToScanner}
-                size="sm"
-                className="px-5 py-2.5 text-xs font-semibold shadow-sm rounded-full gap-2"
-              >
+              <Button onClick={onGoToScanner} className="h-11 px-6 rounded-[4px] text-xs font-bold">
                 <Sparkles className="w-4 h-4" />
-                <span>{isFa ? "اسکن وعده با دوربین" : "Scan Meal with Camera"}</span>
+                <span>{isFa ? "رفتن به اسکنر" : "Open scanner"}</span>
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowAddPastModal(true)}
-                className="px-5 py-2.5 text-xs font-semibold rounded-full gap-2"
-              >
+              <Button variant="outline" onClick={() => setShowAddPastModal(true)} className="h-11 px-6 rounded-[4px] text-xs font-semibold">
                 <Plus className="w-4 h-4" />
-                <span>{isFa ? "ثبت دستی وعده" : "Record Manually"}</span>
+                <span>{isFa ? "ثبت دستی" : "Add manually"}</span>
               </Button>
             </div>
-          </Card>
+          </div>
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="ns-meal-ledger w-full border-t border-[var(--ns-border)]">
+            {/* Desktop column header strip */}
+            <div className="hidden md:grid grid-cols-12 gap-4 px-3 py-2.5 text-[11px] font-semibold text-[var(--ns-ink-tertiary)] border-b border-[var(--ns-border)] bg-[var(--ns-bg)]">
+              <span className="col-span-5">{isFa ? "وعده غذایی" : "Meal"}</span>
+              <span className="col-span-3">{isFa ? "درشت‌مغذی‌ها" : "Macros"}</span>
+              <span className="col-span-2 text-end">{isFa ? "هزینه" : "Cost"}</span>
+              <span className="col-span-2 text-end">{isFa ? "کالری" : "Energy"}</span>
+            </div>
+
             {filteredDiaryItems.map((item, idx) => {
               const itemDate = item.entryDate || todayIso;
               return (
-                <Card
+                <div
                   key={item.id}
-                  className="apple-card apple-card-interactive p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-[var(--apple-border)]"
+                  className="ns-meal-row group py-4 sm:py-5 px-2 sm:px-3 border-b border-[var(--ns-border)] grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center hover:bg-[var(--ns-bg)] transition-colors"
                 >
-                  {/* Left Side: Dish Info */}
-                  <div className="flex items-start sm:items-center gap-3 min-w-0">
-                    <span className="w-6 h-6 rounded-full bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] text-[11px] font-bold text-[var(--apple-text-secondary)] flex items-center justify-center tabular-nums shrink-0 mt-0.5 sm:mt-0">
-                      {formatNumber(idx + 1, isFa)}
+                  {/* Meal info */}
+                  <div className="md:col-span-5 flex items-center gap-3.5 min-w-0">
+                    <span className="w-7 h-7 bg-[var(--ns-surface-secondary)] group-hover:bg-[var(--ns-accent)] group-hover:text-white text-[11px] font-bold text-[var(--ns-ink-secondary)] flex items-center justify-center tabular-nums shrink-0 transition-colors">
+                      {String(idx + 1).padStart(2, "0")}
                     </span>
                     <div className="min-w-0">
-                      <h4 className="font-semibold text-sm sm:text-base text-[var(--apple-text-primary)] truncate">
+                      <h4 className="font-bold text-sm sm:text-base text-[var(--ns-ink)] truncate leading-snug">
                         {item.productName}
                       </h4>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--apple-text-secondary)] mt-0.5">
-                        <span className="font-medium text-[var(--apple-text-primary)]">
-                          {formatShortDateLabel(itemDate, isFa)}
-                        </span>
-                        <span>·</span>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[var(--ns-ink-secondary)] mt-0.5">
+                        <span className="font-medium text-[var(--ns-ink)]">{formatShortDateLabel(itemDate, isFa)}</span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="w-3 h-3 text-[var(--apple-text-tertiary)]" />
+                          <Clock className="w-3 h-3 text-[var(--ns-ink-tertiary)]" />
                           <span>{item.loggedAt}</span>
                         </span>
-                        <span>·</span>
-                        <span>{item.servingSizeText}</span>
-                        {item.brand && (
-                          <>
-                            <span>·</span>
-                            <span className="truncate max-w-[140px]">{item.brand}</span>
-                          </>
-                        )}
+                        <span className="text-[var(--ns-ink-tertiary)]">{item.servingSizeText}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Right Side: Calories, Macros, Price, Delete */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--apple-border)] shrink-0">
-                    <div className="flex items-center gap-3 text-xs tabular-nums">
-                      <span className="font-bold text-sm sm:text-base text-[#ff3b30]">
-                        {isFa
-                          ? `${formatNumber(item.caloriesTotal, true)} کالری`
-                          : `${formatNumber(item.caloriesTotal, false)} kcal`}
-                      </span>
-
-                      {/* Macros breakdown */}
-                      <span className="hidden md:inline text-[var(--apple-text-secondary)]">
-                        {isFa
-                          ? `پ: ${formatNumber(item.proteinTotal, true)}g · ک: ${formatNumber(item.carbsTotal, true)}g · چ: ${formatNumber(item.fatTotal, true)}g`
-                          : `P: ${item.proteinTotal}g · C: ${item.carbsTotal}g · F: ${item.fatTotal}g`}
-                      </span>
-
-                      {/* Price */}
-                      {(item.priceToman || item.priceUSD) && (
-                        <span className="hidden sm:inline font-medium text-[var(--apple-text-primary)]">
-                          {formatPriceDisplay(item.priceToman, item.priceUSD, userProfile)}
-                        </span>
-                      )}
-                    </div>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteLogItem(item.id);
-                      }}
-                      aria-label={isFa ? `حذف ${item.productName}` : `Delete ${item.productName}`}
-                      className="w-8 h-8 rounded-full text-[var(--apple-text-secondary)] hover:text-red-500 hover:bg-red-500/10"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                  {/* Macro pills aligned */}
+                  <div className="md:col-span-3 flex items-center gap-3 text-xs tabular-nums ps-10 md:ps-0">
+                    <span className="inline-flex items-center gap-1 text-[var(--ns-ink-secondary)]">
+                      <span className="w-1.5 h-1.5 bg-[var(--ns-cobalt)]" />
+                      <strong className="text-[var(--ns-ink)]">{formatNumber(item.proteinTotal, isFa, 0)}g</strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[var(--ns-ink-secondary)]">
+                      <span className="w-1.5 h-1.5 bg-[var(--ns-saffron)]" />
+                      <strong className="text-[var(--ns-ink)]">{formatNumber(item.carbsTotal, isFa, 0)}g</strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[var(--ns-ink-secondary)]">
+                      <span className="w-1.5 h-1.5 bg-[var(--ns-ruby)]" />
+                      <strong className="text-[var(--ns-ink)]">{formatNumber(item.fatTotal, isFa, 0)}g</strong>
+                    </span>
                   </div>
-                </Card>
+
+                  {/* Cost */}
+                  <div className="hidden md:flex md:col-span-2 justify-end text-xs font-semibold text-[var(--ns-ink-secondary)] tabular-nums">
+                    {item.priceToman || item.priceUSD
+                      ? formatPriceDisplay(item.priceToman, item.priceUSD, userProfile)
+                      : "—"}
+                  </div>
+
+                  {/* Calories & Delete */}
+                  <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-3 ps-10 md:ps-0">
+                    <span className="md:hidden text-xs font-semibold text-[var(--ns-ink-secondary)] tabular-nums">
+                      {item.priceToman || item.priceUSD
+                        ? formatPriceDisplay(item.priceToman, item.priceUSD, userProfile)
+                        : ""}
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-base sm:text-lg font-extrabold text-[var(--ns-accent)] tabular-nums">
+                        {formatNumber(item.caloriesTotal, isFa)}
+                        <span className="text-[10px] font-medium text-[var(--ns-ink-tertiary)] ms-1">kcal</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteLogItem(item.id)}
+                        aria-label={isFa ? `حذف ${item.productName}` : `Delete ${item.productName}`}
+                        className="w-8 h-8 rounded-[3px] flex items-center justify-center text-[var(--ns-ink-tertiary)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </div>
         )}
       </section>
 
-      {/* ====================================================================
-          5. MOBILE FLOATING ACTION BUTTON (FAB)
-          ==================================================================== */}
-      <div className="sm:hidden fixed bottom-20 left-4 rtl:left-auto rtl:right-4 z-30">
-        <Button
-          size="lg"
-          onClick={() => setShowAddPastModal(true)}
-          aria-label={isFa ? "ثبت وعده در تاریخ دلخواه" : "Add meal on custom date"}
-          className="h-12 px-5 text-xs font-semibold shadow-xl rounded-full gap-2"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>{isFa ? "ثبت وعده" : "Add Meal"}</span>
-        </Button>
-      </div>
-
-      {/* ====================================================================
-          6. MODALS: MEAL DRAWER & SCAN HISTORY QUICK-ADD
-          ==================================================================== */}
+      {/* Modals */}
       <MealDrawerModal
         isOpen={showAddPastModal}
         onClose={() => setShowAddPastModal(false)}
@@ -770,75 +849,65 @@ export const DiaryConsoleView: React.FC<DiaryConsoleViewProps> = ({
         setManualPriceToman={setManualPriceToman}
       />
 
-      {/* Scan History Quick-Add Modal */}
       {showScanHistoryModal && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/40 dark:bg-black/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-[fadeIn_0.2s_ease-out]"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div
-            className="fixed inset-0"
-            onClick={() => setShowScanHistoryModal(false)}
-          />
-          <div className="relative z-10 apple-card w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-[28px] overflow-hidden shadow-2xl border border-[var(--apple-border)]">
-            <div className="p-5 sm:p-6 border-b border-[var(--apple-border)] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-[#ff3b30]/10 flex items-center justify-center text-[#ff3b30]">
-                  <History className="w-4 h-4 stroke-[2.2]" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base sm:text-lg text-[var(--apple-text-primary)]">
-                    {isFa ? "افزودن سریع از سوابق اسکن" : "Add from Scan History"}
-                  </h3>
-                  <p className="text-xs text-[var(--apple-text-secondary)]">
-                    {isFa
-                      ? `افزودن مستقیم به تاریخ ${formatShortDateLabel(scanHistoryTargetDate, true)}`
-                      : `Log directly to ${formatShortDateLabel(scanHistoryTargetDate, false)}`}
-                  </p>
-                </div>
+          <div className="fixed inset-0" onClick={() => setShowScanHistoryModal(false)} />
+          <div className="relative z-10 w-full max-w-2xl max-h-[85dvh] flex flex-col bg-[var(--ns-surface)] border border-[var(--ns-border-strong)] rounded-[4px] overflow-hidden shadow-2xl">
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-[var(--ns-border)] shrink-0">
+              <div className="sm:col-span-8 p-5 sm:p-6 flex flex-col gap-1">
+                <span className="text-xs font-semibold text-[var(--ns-accent)]">
+                  {isFa ? "افزودن سریع" : "Quick log"}
+                </span>
+                <h3 className="font-display font-extrabold text-2xl text-[var(--ns-ink)]">
+                  {isFa ? "سوابق اسکن" : "Scan history"}
+                </h3>
+                <p className="text-xs text-[var(--ns-ink-secondary)]">
+                  {isFa
+                    ? `افزودن مستقیم به تاریخ ${formatShortDateLabel(scanHistoryTargetDate, true)}`
+                    : `Logging directly to ${formatShortDateLabel(scanHistoryTargetDate, false)}`}
+                </p>
               </div>
-
-              <button
-                onClick={() => setShowScanHistoryModal(false)}
-                type="button"
-                className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--apple-surface-secondary)] text-[var(--apple-text-secondary)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="sm:col-span-4 ns-cobalt-slab p-5 sm:p-6 flex sm:flex-col justify-between items-center sm:items-start text-white">
+                <span className="relative z-10 text-xs text-white/75">{isFa ? "تعداد" : "Saved scans"}</span>
+                <span className="relative z-10 text-3xl font-extrabold tabular-nums">{formatNumber(recentScans.length, isFa)}</span>
+                <button
+                  onClick={() => setShowScanHistoryModal(false)}
+                  type="button"
+                  aria-label={isFa ? "بستن" : "Close"}
+                  className="sm:absolute top-3.5 end-3.5 z-20 w-8 h-8 rounded-[3px] flex items-center justify-center bg-[var(--ns-surface)] text-[var(--ns-ink)] border border-[var(--ns-border-strong)] hover:bg-[var(--ns-ink)] hover:text-[var(--ns-surface)] cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-3">
+            <div className="overflow-y-auto divide-y divide-[var(--ns-border)]">
               {recentScans.map((item) => {
                 const id = item.id || item.productName;
                 const isJustAdded = loggedScanHistoryId === id;
                 return (
-                  <div
-                    key={id}
-                    className="p-3.5 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex items-center justify-between gap-3"
-                  >
+                  <div key={id} className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[var(--ns-bg)] transition-colors">
                     <div className="min-w-0">
-                      <h4 className="font-semibold text-xs sm:text-sm text-[var(--apple-text-primary)] truncate">
+                      <h4 className="font-bold text-sm text-[var(--ns-ink)] truncate">
                         {item.productName}
                       </h4>
-                      <span className="text-[11px] text-[var(--apple-text-secondary)] tabular-nums">
-                        {formatNumber(item.calories, isFa)} {isFa ? "کالری" : "kcal"} · {item.servingSize}
+                      <span className="text-xs text-[var(--ns-ink-secondary)] tabular-nums">
+                        {formatNumber(item.calories, isFa)} kcal — {item.servingSize}
                       </span>
                     </div>
-
-                    <button
+                    <Button
+                      size="sm"
                       onClick={() => handleQuickAddScan(item)}
-                      type="button"
-                      className={`h-8 px-3.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        isJustAdded
-                          ? "bg-emerald-500 text-white"
-                          : "btn-apple-primary !py-0 !shadow-none"
-                      }`}
+                      className="h-9 px-4 rounded-[3px] text-xs font-bold shrink-0"
+                      style={isJustAdded ? { backgroundColor: "var(--ns-emerald)", color: "#fff" } : undefined}
                     >
                       {isJustAdded ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                       <span>{isJustAdded ? (isFa ? "ثبت شد" : "Added") : (isFa ? "افزودن" : "Add")}</span>
-                    </button>
+                    </Button>
                   </div>
                 );
               })}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Flame, PieChart, CreditCard, ShieldCheck, Heart } from "lucide-react";
+import { Flame, PieChart, CreditCard, ShieldCheck, Heart } from "../icons";
 import { DailyTotals, UserProfile } from "../../types";
 import { formatNumber, formatPriceDisplay, formatMacroRatio } from "../../utils/formatters";
 import { ActivityRing } from "./ActivityRing";
@@ -37,14 +37,14 @@ export const AppleSummaryCards: React.FC<AppleSummaryCardsProps> = ({
       <div className="apple-card p-4.5 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#ff3b30]/10 flex items-center justify-center text-[#ff3b30]">
+            <div className="w-8 h-8 rounded-full bg-[var(--ns-accent-soft)] flex items-center justify-center text-[var(--ns-accent)]">
               <Flame className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h4 className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-              {isFa ? "کالری امروز" : "Today's Calories"}
+            <h4 className="text-xs font-semibold text-[var(--ns-ink-secondary)]">
+              {isFa ? "کالری امروز" : "Today’s calories"}
             </h4>
           </div>
-          <span className="text-xs font-bold text-[#ff3b30] tabular-nums">
+          <span className="text-xs font-bold text-[var(--ns-accent)] tabular-nums">
             {formatNumber(calPercent, isFa)}٪
           </span>
         </div>
@@ -88,74 +88,74 @@ export const AppleSummaryCards: React.FC<AppleSummaryCardsProps> = ({
       <div className="apple-card p-4.5 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#0a84ff]/10 flex items-center justify-center text-[#0a84ff]">
+            <div className="w-8 h-8 rounded-full bg-[var(--macro-protein-bg)] flex items-center justify-center text-[var(--ns-cobalt)]">
               <PieChart className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h4 className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-              {isFa ? "تعادل درشت‌مغذی‌ها" : "Nutrient Balance"}
+            <h4 className="text-xs font-semibold text-[var(--ns-ink-secondary)]">
+              {isFa ? "تعادل درشت‌مغذی‌ها" : "Nutrient balance"}
             </h4>
           </div>
         </div>
 
         {/* 3 Mini Macro Bars */}
         <div className="flex flex-col gap-2 my-0.5">
-          {/* Protein */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[var(--apple-text-secondary)] flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0a84ff]" />
+              <span className="text-[var(--ns-ink-secondary)] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--ns-cobalt)" }} />
                 <span>{isFa ? "پروتئین" : "Protein"}</span>
               </span>
-              <span className="font-medium text-[var(--apple-text-primary)] tabular-nums">
+              <span className="font-medium text-[var(--ns-ink)] tabular-nums">
                 {formatMacroRatio(dailyTotals.protein, proteinGoal, isFa)}
               </span>
             </div>
-            <div className="w-full h-1 rounded-full bg-[#0a84ff]/15 overflow-hidden">
+            <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: "var(--macro-protein-bg)" }}>
               <div
-                className="h-full bg-[#0a84ff] rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-500"
                 style={{
+                  backgroundColor: "var(--ns-cobalt)",
                   width: `${Math.min(Math.round((dailyTotals.protein / proteinGoal) * 100), 100)}%`
                 }}
               />
             </div>
           </div>
 
-          {/* Carbs */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[var(--apple-text-secondary)] flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ff9f0a]" />
+              <span className="text-[var(--ns-ink-secondary)] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--ns-saffron)" }} />
                 <span>{isFa ? "کربوهیدرات" : "Carbs"}</span>
               </span>
-              <span className="font-medium text-[var(--apple-text-primary)] tabular-nums">
+              <span className="font-medium text-[var(--ns-ink)] tabular-nums">
                 {formatMacroRatio(dailyTotals.carbs, carbsGoal, isFa)}
               </span>
             </div>
-            <div className="w-full h-1 rounded-full bg-[#ff9f0a]/15 overflow-hidden">
+            <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: "var(--macro-carbs-bg)" }}>
               <div
-                className="h-full bg-[#ff9f0a] rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-500"
                 style={{
+                  backgroundColor: "var(--ns-saffron)",
                   width: `${Math.min(Math.round((dailyTotals.carbs / carbsGoal) * 100), 100)}%`
                 }}
               />
             </div>
           </div>
 
-          {/* Fat */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[var(--apple-text-secondary)] flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ff375f]" />
+              <span className="text-[var(--ns-ink-secondary)] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--ns-ruby)" }} />
                 <span>{isFa ? "چربی" : "Fat"}</span>
               </span>
-              <span className="font-medium text-[var(--apple-text-primary)] tabular-nums">
+              <span className="font-medium text-[var(--ns-ink)] tabular-nums">
                 {formatMacroRatio(dailyTotals.fat, fatGoal, isFa)}
               </span>
             </div>
-            <div className="w-full h-1 rounded-full bg-[#ff375f]/15 overflow-hidden">
+            <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: "var(--macro-fat-bg)" }}>
               <div
-                className="h-full bg-[#ff375f] rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-500"
                 style={{
+                  backgroundColor: "var(--ns-ruby)",
                   width: `${Math.min(Math.round((dailyTotals.fat / fatGoal) * 100), 100)}%`
                 }}
               />
@@ -168,14 +168,14 @@ export const AppleSummaryCards: React.FC<AppleSummaryCardsProps> = ({
       <div className="apple-card p-4.5 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#30d158]/10 flex items-center justify-center text-[#30d158]">
+            <div className="w-8 h-8 rounded-full bg-[var(--macro-green-bg)] flex items-center justify-center text-[var(--ns-emerald)]">
               <CreditCard className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h4 className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-              {isFa ? "هزینه وعده‌های امروز" : "Today's Meal Spend"}
+            <h4 className="text-xs font-semibold text-[var(--ns-ink-secondary)]">
+              {isFa ? "هزینه وعده‌های امروز" : "Today’s spend"}
             </h4>
           </div>
-          <span className="text-xs font-bold text-[#30d158] tabular-nums">
+          <span className="text-xs font-bold text-[var(--ns-emerald)] tabular-nums">
             {formatNumber(budgetPercent, isFa)}٪
           </span>
         </div>
@@ -209,11 +209,11 @@ export const AppleSummaryCards: React.FC<AppleSummaryCardsProps> = ({
       <div className="apple-card p-4.5 flex flex-col justify-between gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#ff9f0a]/10 flex items-center justify-center text-[#ff9f0a]">
+            <div className="w-8 h-8 rounded-full bg-[var(--macro-carbs-bg)] flex items-center justify-center text-[var(--ns-saffron)]">
               <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h4 className="text-xs font-semibold text-[var(--apple-text-secondary)]">
-              {isFa ? "سقف مصرف سدیم" : "Sodium Limit"}
+            <h4 className="text-xs font-semibold text-[var(--ns-ink-secondary)]">
+              {isFa ? "سقف مصرف سدیم" : "Sodium limit"}
             </h4>
           </div>
           <span

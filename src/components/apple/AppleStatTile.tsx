@@ -18,8 +18,8 @@ export const AppleStatTile: React.FC<AppleStatTileProps> = ({
   icon: Icon
 }) => {
   return (
-    <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--apple-surface-secondary)] border border-[var(--apple-border)] flex flex-col justify-between gap-1 min-w-0 transition-colors">
-      <div className="flex items-center justify-between text-xs text-[var(--apple-text-secondary)] font-medium">
+    <div className="p-3.5 sm:p-4 rounded-[16px] bg-[var(--ns-surface-secondary)]/70 border border-[var(--ns-border)] flex flex-col justify-between gap-1 min-w-0 transition-colors">
+      <div className="flex items-center justify-between text-xs text-[var(--ns-ink-secondary)] font-medium">
         <span className="truncate">{label}</span>
         {Icon && (
           <span className="shrink-0 opacity-70">
@@ -30,20 +30,20 @@ export const AppleStatTile: React.FC<AppleStatTileProps> = ({
 
       <div className="flex items-baseline gap-1.5 my-0.5">
         <span
-          className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums truncate leading-none"
-          style={{ color: accentColor || "var(--apple-text-primary)" }}
+          className="font-display text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums truncate leading-none"
+          style={{ color: accentColor || "var(--ns-ink)" }}
         >
           {value}
         </span>
         {unit && (
-          <span className="text-[11px] font-medium text-[var(--apple-text-tertiary)] shrink-0">
+          <span className="text-[11px] font-medium text-[var(--ns-ink-tertiary)] shrink-0">
             {unit}
           </span>
         )}
       </div>
 
       {subtitle && (
-        <span className="text-[11px] text-[var(--apple-text-tertiary)] truncate leading-tight">
+        <span className="text-[11px] text-[var(--ns-ink-tertiary)] truncate leading-tight">
           {subtitle}
         </span>
       )}

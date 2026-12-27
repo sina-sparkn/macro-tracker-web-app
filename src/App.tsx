@@ -4,6 +4,11 @@
  */
 
 import React, { useState, useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 import {
   Camera,
   Upload,
@@ -35,7 +40,7 @@ import {
   Zap,
   Activity,
   ShieldCheck
-} from "lucide-react";
+} from "./components/icons";
 import AndroidFrame from "./components/AndroidFrame";
 import ConsoleHeader from "./components/ConsoleHeader";
 import { IconBar, NavPane, VitalsPane } from "./components/ConsoleSidebars";
@@ -45,7 +50,7 @@ import GoalsConsoleView from "./components/GoalsConsoleView";
 import NutritionModal from "./components/NutritionModal";
 import { NotFoodModal } from "./components/NotFoodModal";
 import WelcomeOnboarding from "./components/WelcomeOnboarding";
-import { Button } from "./components/ui/button";
+import { ToastStack, ToastItem } from "./components/ui/toast";
 import {
   ScannedLabel,
   FoodLogItem,
@@ -329,7 +334,7 @@ export default function App() {
         if (qLang === "en" || qLang === "fa") return qLang;
       } catch {}
     }
-    return "fa";
+    return "en";
   };
 
   const DEFAULT_USER_PROFILE: UserProfile = {
@@ -341,7 +346,7 @@ export default function App() {
     sodiumGoal: 2300,
     waterGoalGlasses: 8,
     language: getInitialLang(),
-    currency: "IRT",
+    currency: "USD",
     dailyBudgetToman: 1800000,
     dailyBudgetUSD: 7.8,
     exchangeRateTomanPerUSD: 230000,
@@ -1411,10 +1416,105 @@ export default function App() {
   // State: mobile health bottom sheet drawer
   const [showMobileHealthSheet, setShowMobileHealthSheet] = useState(false);
 
+  // Scoped GSAP choreography (respects prefers-reduced-motion)
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const footerWordRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleFooterWordMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "touch" || isFa) return;
+    const letters = footerWordRef.current?.querySelectorAll<HTMLSpanElement>(".ns-footer-char");
+    if (!letters || !letters.length) return;
+    letters.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const dist = Math.abs(e.clientX - cx);
+      const t = Math.max(0, 1 - dist / 120);
+      const lift = -t * 14;
+      const scale = 1 + t * 0.14;
+      const skew = (e.clientX - cx) / 120 * t * -6;
+      el.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) skewX(${skew.toFixed(1)}deg)`;
+      el.style.color = t > 0.25 ? "var(--ns-accent)" : "";
+    });
+  };
+
+  const handleFooterWordLeave = () => {
+    const letters = footerWordRef.current?.querySelectorAll<HTMLSpanElement>(".ns-footer-char");
+    if (!letters) return;
+    letters.forEach((el) => {
+      el.style.transform = "translate3d(0, 0, 0) scale(1) skewX(0deg)";
+      el.style.color = "";
+    });
+  };
+
+  const handleFooterWordClick = () => {
+    const letters = footerWordRef.current?.querySelectorAll<HTMLSpanElement>(".ns-footer-char");
+    if (letters && letters.length && !isFa) {
+      gsap.fromTo(
+        letters,
+        { y: 0 },
+        { y: -18, duration: 0.2, stagger: 0.035, yoyo: true, repeat: 1, ease: "power2.out", clearProps: "transform" }
+      );
+    }
+    setActiveTab("scan");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
+        if (ctx.conditions?.reduceMotion) return;
+        gsap.from("header", {
+          y: -12,
+          autoAlpha: 0,
+          duration: 0.45,
+          ease: "power3.out",
+          clearProps: "transform,opacity,visibility"
+        });
+        gsap.from(".ns-footer-reveal", {
+          y: 18,
+          autoAlpha: 0,
+          duration: 0.55,
+          stagger: 0.06,
+          ease: "power3.out",
+          clearProps: "transform,opacity,visibility",
+          scrollTrigger: {
+            trigger: "footer",
+            start: "top 94%",
+            once: true
+          }
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: shellRef }
+  );
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
+        if (ctx.conditions?.reduceMotion || !mainRef.current?.firstElementChild) return;
+        gsap.fromTo(
+          mainRef.current.firstElementChild,
+          { y: 10, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.36, ease: "power2.out", clearProps: "transform,opacity,visibility" }
+        );
+      });
+      return () => mm.revert();
+    },
+    { dependencies: [activeTab], scope: mainRef, revertOnUpdate: true }
+  );
+
   return (
     <AndroidFrame dir={currentLang === "fa" ? "rtl" : "ltr"}>
-      <div className="min-h-screen w-full flex flex-col bg-[var(--apple-bg)] text-[var(--apple-text-primary)] relative select-none" dir={currentLang === "fa" ? "rtl" : "ltr"}>
-        {/* TOP CONSOLE TELEMETRY STRIP */}
+      <div
+        ref={shellRef}
+        className="min-h-screen w-full flex flex-col bg-transparent text-[var(--ns-ink)] relative select-none"
+        dir={currentLang === "fa" ? "rtl" : "ltr"}
+      >
+        {/* FULL-BLEED TOP COMMAND BAR */}
         <ConsoleHeader
           userProfile={userProfile}
           dailyTotals={dailyTotals}
@@ -1422,45 +1522,43 @@ export default function App() {
           effectiveTheme={effectiveTheme}
           devicePrefersDark={devicePrefersDark}
           onSelectTheme={handleSelectTheme}
-          onToggleLanguage={() => saveProfile({ ...userProfile, language: currentLang === "en" ? "fa" : "en" })}
+          onToggleLanguage={() => {
+            const nextLang = currentLang === "en" ? "fa" : "en";
+            saveProfile({ ...userProfile, language: nextLang, currency: nextLang === "en" ? "USD" : "IRT" });
+          }}
           onOpenDiary={() => setActiveTab("diary")}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          diaryCount={diaryItems.length}
         />
 
-        {/* PROCESSING LOADING OVERLAY (APPLE INTELLIGENCE STYLE) */}
+        {/* SCANNING ANALYSIS OVERLAY */}
         {isScanning && (
-          <div className="fixed inset-0 bg-black/40 dark:bg-black/75 backdrop-blur-xl z-50 flex flex-col items-center justify-center p-6 text-center animate-[fadeIn_0.2s_ease-out]">
-            <div className="relative w-20 h-20 flex items-center justify-center mb-5">
-              <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#ff6947] to-[#ff3b30] opacity-25 blur-xl animate-pulse" />
-              <div className="w-14 h-14 rounded-full border-2 border-[var(--apple-border)] border-t-[#ff3b30] animate-spin" />
-              <Sparkles className="w-6 h-6 text-[#ff3b30] absolute" />
-            </div>
+          <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center">
+            <div className="w-full max-w-xs bg-[var(--ns-surface)] border border-[var(--ns-border-strong)] rounded-[4px] p-7 flex flex-col items-center gap-4 shadow-2xl">
+              <div className="relative w-12 h-12 border border-[var(--ns-border-strong)] flex items-center justify-center">
+                <div className="w-7 h-7 border-2 border-[var(--ns-border)] border-t-[var(--ns-accent)] animate-spin" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--ns-accent)] absolute" />
+              </div>
 
-            <h3 className="text-base font-bold text-[var(--apple-text-primary)] tracking-tight">
-              {isFa ? "در حال تحلیل هوشمند تصویر..." : "Analyzing Nutrition Label..."}
-            </h3>
+              <h3 className="font-display font-bold text-base text-[var(--ns-ink)] tracking-tight">
+                {isFa ? "در حال تحلیل تصویر..." : "Analyzing frame..."}
+              </h3>
 
-            <p className="text-xs text-[var(--apple-text-secondary)] mt-2 max-w-[280px] h-8 leading-relaxed">
-              {getLoaderMessage()}
-            </p>
+              <p className="text-xs text-[var(--ns-ink-secondary)] min-h-[2rem] leading-relaxed">
+                {getLoaderMessage()}
+              </p>
 
-            <div className="w-44 bg-[var(--apple-surface-secondary)] h-1 rounded-full overflow-hidden mt-4 relative">
-              <div className="h-full bg-gradient-to-r from-[#ff6947] to-[#ff3b30] w-20 absolute left-0 top-0 rounded-full animate-loading-progress" />
+              <div className="w-full bg-[var(--ns-border)] h-[2px] overflow-hidden relative">
+                <div className="h-full bg-[var(--ns-accent)] w-24 absolute left-0 top-0 animate-loading-progress" />
+              </div>
             </div>
           </div>
         )}
 
-        {/* MAIN RESPONSIVE CONTAINER (12-COLUMN ARCHITECTURE, MAX WIDTH ~1280px) */}
-        <div className="max-w-[1280px] w-full mx-auto flex-1 flex flex-col lg:flex-row min-h-0">
-          {/* COLUMN 1: ICON BAR (DOCK RAIL) */}
-          <NavPane
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            diaryCount={diaryItems.length}
-            currentLang={currentLang}
-          />
-
-          {/* COLUMN 2: MAIN DISPLAY AREA */}
-          <main className="flex-1 overflow-y-auto bg-transparent flex flex-col min-h-0 pb-24 lg:pb-8">
+        {/* FULL-BLEED ARCHITECTURAL CANVAS */}
+        <div className="w-full flex-1 flex flex-col min-h-0">
+          <main ref={mainRef} className="flex-1 w-full overflow-x-clip bg-transparent flex flex-col min-h-0">
             {activeTab === "scan" && (
               <ScannerConsoleView
                 userProfile={userProfile}
@@ -1473,6 +1571,12 @@ export default function App() {
                 onDismissModelsBusy={() => setModelsBusyState(null)}
                 videoRef={videoRef}
                 recentScans={recentScans}
+                telemetrySlot={
+                  <VitalsPane
+                    userProfile={userProfile}
+                    dailyTotals={dailyTotals}
+                  />
+                }
                 onStartCamera={startCamera}
                 onStopCamera={stopCamera}
                 onCaptureSnapshot={captureSnapshot}
@@ -1522,66 +1626,37 @@ export default function App() {
               />
             )}
           </main>
-
-          {/* COLUMN 3: VITALS SIDEBAR (DESKTOP) */}
-          {activeTab === "scan" && (
-            <div className="hidden lg:block shrink-0">
-              <VitalsPane
-                userProfile={userProfile}
-                dailyTotals={dailyTotals}
-              />
-            </div>
-          )}
         </div>
 
-        {/* MOBILE FLOATING HEALTH SUMMARY BUTTON (WHEN ON SCAN TAB) */}
-        {activeTab === "scan" && (
-          <div className="lg:hidden fixed bottom-20 left-4 rtl:left-auto rtl:right-4 z-30">
-            <Button
-              size="default"
-              onClick={() => setShowMobileHealthSheet(true)}
-              aria-label={isFa ? "مشاهده خلاصه سلامت" : "Open Health Summary"}
-              className="h-11 px-4 text-xs font-semibold shadow-xl rounded-full gap-2"
-            >
-              <Activity className="w-4 h-4" />
-              <span>{isFa ? "خلاصه سلامت" : "Vitals"}</span>
-            </Button>
-          </div>
-        )}
-
-        {/* MOBILE HEALTH SUMMARY BOTTOM SHEET */}
-        {showMobileHealthSheet && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={isFa ? "خلاصه سلامت" : "Health Summary"}
-            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm lg:hidden flex flex-col justify-end animate-[fadeIn_0.2s_ease-out]"
-          >
-            <div
-              className="fixed inset-0"
-              onClick={() => setShowMobileHealthSheet(false)}
-            />
-            <div className="relative z-10 apple-card rounded-b-none rounded-t-[32px] p-5 max-h-[85vh] overflow-y-auto border-t border-[var(--apple-border)] shadow-2xl">
-              <div className="w-10 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto mb-4" />
-              <div className="flex items-center justify-between mb-2 px-1">
-                <h3 className="font-bold text-base text-[var(--apple-text-primary)]">
-                  {isFa ? "خلاصه سلامت روزانه" : "Daily Health Summary"}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowMobileHealthSheet(false)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--apple-surface-secondary)] text-[var(--apple-text-secondary)]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <VitalsPane
-                userProfile={userProfile}
-                dailyTotals={dailyTotals}
-              />
-            </div>
-          </div>
-        )}
+        {/* GLOBAL ANIMATED TOAST NOTICES (ERRORS, WARNINGS, INFO) */}
+        <ToastStack
+          items={[
+            ...(modelsBusyState
+              ? [
+                  {
+                    id: `busy-${modelsBusyState.message}`,
+                    variant: "warning" as const,
+                    title: t.modelsBusyTitle || (isFa ? "مدل‌ها شلوغ هستند" : "Models busy"),
+                    message: modelsBusyState.message,
+                    duration: 6500,
+                    onDismiss: () => setModelsBusyState(null)
+                  }
+                ]
+              : []),
+            ...(scanError
+              ? [
+                  {
+                    id: `err-${scanError}`,
+                    variant: "error" as const,
+                    title: isFa ? "خطا در اسکن" : "Scan failed",
+                    message: scanError,
+                    duration: 6500,
+                    onDismiss: () => setScanError(null)
+                  }
+                ]
+              : [])
+          ] as ToastItem[]}
+        />
 
         {/* DETAILED NUTRITION MODAL */}
         {showResultDetail && (
@@ -1618,9 +1693,10 @@ export default function App() {
             effectiveTheme={effectiveTheme}
             isRecalculate={isRecalculatingProfile}
             onSelectTheme={handleSelectTheme}
-            onToggleLanguage={() =>
-              saveProfile({ ...userProfile, language: currentLang === "en" ? "fa" : "en" })
-            }
+            onToggleLanguage={() => {
+              const nextLang = currentLang === "en" ? "fa" : "en";
+              saveProfile({ ...userProfile, language: nextLang, currency: nextLang === "en" ? "USD" : "IRT" });
+            }}
             onComplete={(updatedProfile) => {
               saveProfile({ ...updatedProfile, onboardingCompleted: true });
               try {
@@ -1642,58 +1718,186 @@ export default function App() {
           />
         )}
 
-        {/* MOBILE NAVIGATION DOCK (IOS-STYLE FROSTED GLASS TAB BAR) */}
+        {/* FULL-BLEED ARCHITECTURAL FOOTER */}
+        <footer className="mt-10 sm:mt-14 w-full border-t border-[var(--ns-border)] bg-[var(--ns-surface)] text-[var(--ns-ink)] pb-14 lg:pb-0">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 border-b border-[var(--ns-border)]">
+            {/* Brand statement */}
+            <div className="ns-footer-reveal lg:col-span-7 px-5 sm:px-8 lg:px-12 py-10 sm:py-12 flex flex-col justify-between gap-6 lg:border-e border-[var(--ns-border)]">
+              <button
+                ref={footerWordRef}
+                type="button"
+                onClick={handleFooterWordClick}
+                onPointerMove={handleFooterWordMove}
+                onPointerLeave={handleFooterWordLeave}
+                aria-label={isFa ? "نوتری‌اسکن — بازگشت به بالا" : "NutriScan — back to top"}
+                className="text-start cursor-pointer focus-visible:outline-none w-fit group py-2"
+              >
+                {isFa ? (
+                  <span className="font-display font-extrabold text-[clamp(2rem,5vw,4rem)] tracking-tight leading-none text-[var(--ns-ink)] group-hover:text-[var(--ns-accent)] group-hover:-translate-y-1 transition-all duration-300 inline-block">
+                    نوتری‌اسکن
+                  </span>
+                ) : (
+                  <span className="font-display font-extrabold text-[clamp(2rem,5vw,4rem)] tracking-tight leading-none text-[var(--ns-ink)] inline-flex items-baseline">
+                    {"NUTRISCAN".split("").map((ch, i) => (
+                      <span
+                        key={i}
+                        className="ns-footer-char inline-block origin-bottom transition-[transform,color] duration-200 ease-out will-change-transform"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </button>
+              <p className="text-xs sm:text-sm text-[var(--ns-ink-secondary)] max-w-[46ch] leading-relaxed">
+                {isFa
+                  ? "تحلیل هوشمند کالری، درشت‌مغذی‌ها و برآورد هزینه غذاهای ایرانی و بین‌المللی از روی تصویر."
+                  : "Visual nutrition analysis for cooked plates and packaged labels, with macro tracking in English and Persian."}
+              </p>
+            </div>
+
+            {/* Links & quick actions */}
+            <div className="ns-footer-reveal lg:col-span-5 grid grid-cols-2 divide-x divide-[var(--ns-border)] border-t lg:border-t-0 border-[var(--ns-border)]">
+              <div className="px-5 sm:px-8 py-8 sm:py-12 flex flex-col gap-3">
+                <span className="text-[11px] font-semibold text-[var(--ns-ink-tertiary)] mb-1">
+                  {isFa ? "بخش‌ها" : "Sections"}
+                </span>
+                {(
+                  [
+                    { id: "scan" as const, label: isFa ? "اسکنر" : "Scanner" },
+                    { id: "diary" as const, label: isFa ? "یادداشت روزانه" : "Diary" },
+                    { id: "profile" as const, label: isFa ? "اهداف و بودجه" : "Goals" }
+                  ]
+                ).map((nav) => (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(nav.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={`text-start text-sm font-medium transition-colors cursor-pointer w-fit ${
+                      activeTab === nav.id
+                        ? "text-[var(--ns-accent)] font-bold"
+                        : "text-[var(--ns-ink)] hover:text-[var(--ns-accent)]"
+                    }`}
+                  >
+                    {nav.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="px-5 sm:px-8 py-8 sm:py-12 flex flex-col gap-3">
+                <span className="text-[11px] font-semibold text-[var(--ns-ink-tertiary)] mb-1">
+                  {isFa ? "تنظیمات" : "Preferences"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextLang = currentLang === "en" ? "fa" : "en";
+                    saveProfile({ ...userProfile, language: nextLang, currency: nextLang === "en" ? "USD" : "IRT" });
+                  }}
+                  className="text-start text-sm font-medium text-[var(--ns-ink)] hover:text-[var(--ns-accent)] transition-colors cursor-pointer w-fit"
+                >
+                  {isFa ? "English (USD)" : "فارسی (تومان)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTheme(effectiveTheme === "dark" ? "light" : "dark")}
+                  className="text-start text-sm font-medium text-[var(--ns-ink)] hover:text-[var(--ns-accent)] transition-colors cursor-pointer w-fit"
+                >
+                  {effectiveTheme === "dark"
+                    ? isFa ? "حالت روشن" : "Light mode"
+                    : isFa ? "حالت تیره" : "Dark mode"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRecalculatingProfile(true);
+                    setShowWelcomeOnboarding(true);
+                  }}
+                  className="text-start text-sm font-medium text-[var(--ns-ink)] hover:text-[var(--ns-accent)] transition-colors cursor-pointer w-fit"
+                >
+                  {isFa ? "محاسبه‌گر بدنی" : "Body calculator"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="px-5 sm:px-8 lg:px-12 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ns-ink-tertiary)]">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="tabular-nums">
+                © {new Date().getFullYear()} {isFa ? "نوتری‌اسکن" : "NutriScan"}
+              </span>
+              <span aria-hidden="true" className="text-[var(--ns-border-strong)]">|</span>
+              <a
+                href="https://github.com/sina-sparkn"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 text-[var(--ns-ink)] hover:text-[var(--ns-accent)] transition-colors font-medium"
+              >
+                <img
+                  src="/sina-logo.svg"
+                  alt=""
+                  className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90"
+                />
+                <span>{isFa ? "ساخته‌شده توسط سینا زارع" : "Built by Sina Zare"}</span>
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="font-semibold text-[var(--ns-ink-secondary)] hover:text-[var(--ns-accent)] transition-colors cursor-pointer"
+            >
+              {isFa ? "بازگشت به بالا" : "Back to top"}
+            </button>
+          </div>
+        </footer>
+
+        {/* MOBILE NAV BAR (FLUSH 3-COLUMN ARCHITECTURAL STRIP) */}
         <nav
-          aria-label={currentLang === "fa" ? "ناوبری موبایل" : "Mobile Navigation"}
-          className="lg:hidden apple-glass-bar backdrop-blur-xl border-t pt-2 pb-5 px-6 flex justify-around items-center shrink-0 z-40 fixed bottom-0 inset-x-0 shadow-lg transition-colors"
+          role="tablist"
+          aria-label={isFa ? "ناوبری موبایل" : "Mobile Navigation"}
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-3 divide-x divide-[var(--ns-border)] border-t border-[var(--ns-border-strong)] bg-[var(--ns-surface)] pb-[env(safe-area-inset-bottom)]"
         >
-          <button
-            onClick={() => setActiveTab("scan")}
-            type="button"
-            aria-selected={activeTab === "scan"}
-            className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-full transition-all cursor-pointer ${
-              activeTab === "scan"
-                ? "text-[#ff3b30] font-semibold"
-                : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-            }`}
-          >
-            <Camera className="w-5 h-5 stroke-[2.2]" />
-            <span className="text-[11px] font-medium">
-              {currentLang === "fa" ? "اسکن" : "Scan"}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("diary")}
-            type="button"
-            aria-selected={activeTab === "diary"}
-            className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-full transition-all cursor-pointer relative ${
-              activeTab === "diary"
-                ? "text-[#ff3b30] font-semibold"
-                : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-            }`}
-          >
-            <BookOpen className="w-5 h-5 stroke-[2.2]" />
-            <span className="text-[11px] font-medium">
-              {currentLang === "fa" ? "یادداشت" : "Diary"}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("profile")}
-            type="button"
-            aria-selected={activeTab === "profile"}
-            className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-full transition-all cursor-pointer ${
-              activeTab === "profile"
-                ? "text-[#ff3b30] font-semibold"
-                : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-            }`}
-          >
-            <Sliders className="w-5 h-5 stroke-[2.2]" />
-            <span className="text-[11px] font-medium">
-              {currentLang === "fa" ? "اهداف" : "Goals"}
-            </span>
-          </button>
+          {(
+            [
+              { id: "scan" as const, icon: Camera, label: isFa ? "اسکن" : "Scan" },
+              { id: "diary" as const, icon: BookOpen, label: isFa ? "یادداشت" : "Diary", count: diaryItems.length },
+              { id: "profile" as const, icon: Sliders, label: isFa ? "اهداف" : "Goals" }
+            ]
+          ).map(({ id, icon: Icon, label, count }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`h-14 flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[var(--ns-accent)] text-white"
+                    : "text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)] hover:bg-[var(--ns-surface-secondary)]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+                {count !== undefined && count > 0 && (
+                  <span
+                    className={`text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-[2px] leading-none ${
+                      isActive
+                        ? "bg-white/25 text-white"
+                        : "bg-[var(--ns-surface-secondary)] text-[var(--ns-ink-secondary)]"
+                    }`}
+                  >
+                    {count > 99 ? "99+" : count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
       </div>
     </AndroidFrame>

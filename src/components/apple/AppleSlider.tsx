@@ -52,18 +52,18 @@ export const AppleSlider: React.FC<AppleSliderProps> = ({
   const getColorClass = () => {
     switch (color) {
       case "protein":
-        return "bg-[#0a84ff]";
+        return "bg-[var(--ns-cobalt)]";
       case "carbs":
-        return "bg-[#ff9f0a]";
+        return "bg-[var(--ns-saffron)]";
       case "fat":
-        return "bg-[#ff375f]";
+        return "bg-[var(--ns-ruby)]";
       case "budget":
-        return "bg-[#30d158]";
+        return "bg-[var(--ns-emerald)]";
       case "water":
-        return "bg-[#0284c7] dark:bg-[#32ade6]";
+        return "bg-[var(--ns-aqua)]";
       case "calorie":
       default:
-        return "bg-gradient-to-r from-[#ff6947] to-[#ff3b30]";
+        return "bg-gradient-to-r from-[var(--apple-accent-start)] to-[var(--apple-accent-end)]";
     }
   };
 
@@ -97,22 +97,6 @@ export const AppleSlider: React.FC<AppleSliderProps> = ({
               : { left: 0, width: `${pct}%` }
           }
         />
-
-        {/* Floating Value Bubble (Visible during hover / drag / active) */}
-        {(isActive || isHovered) && (
-          <div
-            className="absolute -top-7 pointer-events-none z-20 transition-all duration-75"
-            style={
-              isFa
-                ? { right: `calc(${pct}% - 14px)`, transform: "translateX(50%)" }
-                : { left: `calc(${pct}% - 14px)`, transform: "translateX(-50%)" }
-            }
-          >
-            <div className="px-2.5 py-0.5 rounded-full bg-[var(--apple-surface)] border border-[var(--apple-border)] shadow-md text-[11px] font-bold text-[var(--apple-text-primary)] tabular-nums whitespace-nowrap">
-              {formattedCurrent}
-            </div>
-          </div>
-        )}
 
         {/* Native Range Input (Transparent, accessible, full touch target) */}
         <input

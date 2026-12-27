@@ -1,9 +1,8 @@
-import React from "react";
-import { Sun, Moon, Laptop, Globe, Flame } from "lucide-react";
+import React, { useRef, useEffect } from "react";
+import gsap from "gsap";
+import { Sun, Moon, Laptop, Globe } from "./icons";
 import { UserProfile, DailyTotals, ThemeMode, EffectiveTheme } from "../types";
-import { TRANSLATIONS } from "../translations";
 import { formatNumber } from "../utils/formatters";
-import { Button } from "./ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
 interface ConsoleHeaderProps {
@@ -15,157 +14,198 @@ interface ConsoleHeaderProps {
   onSelectTheme: (mode: ThemeMode) => void;
   onToggleLanguage: () => void;
   onOpenDiary: () => void;
+  activeTab?: "scan" | "diary" | "profile";
+  setActiveTab?: (tab: "scan" | "diary" | "profile") => void;
+  diaryCount?: number;
 }
 
 export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
   userProfile,
   dailyTotals,
   themeMode,
-  effectiveTheme,
-  devicePrefersDark,
   onSelectTheme,
   onToggleLanguage,
-  onOpenDiary
+  onOpenDiary,
+  activeTab = "scan",
+  setActiveTab,
+  diaryCount = 0
 }) => {
   const currentLang = userProfile.language || "en";
   const isFa = currentLang === "fa";
-  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+
+  const navContainerRef = useRef<HTMLElement | null>(null);
+  const indicatorRef = useRef<HTMLSpanElement | null>(null);
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const navItems: { id: "scan" | "diary" | "profile"; label: string; count?: number }[] = [
+    { id: "scan", label: isFa ? "اسکن" : "Scanner" },
+    { id: "diary", label: isFa ? "یادداشت" : "Diary", count: diaryCount },
+    { id: "profile", label: isFa ? "اهداف" : "Goals" }
+  ];
+
+  // GSAP sliding active underline indicator
+  useEffect(() => {
+    const btn = btnRefs.current[activeTab];
+    const nav = navContainerRef.current;
+    const indicator = indicatorRef.current;
+    if (!btn || !nav || !indicator) return;
+
+    const moveIndicator = (instant = false) => {
+      const navRect = nav.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      const x = btnRect.left - navRect.left;
+      const w = btnRect.width;
+
+      if (instant || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(indicator, { x, width: w, autoAlpha: 1 });
+      } else {
+        gsap.to(indicator, {
+          x,
+          width: w,
+          autoAlpha: 1,
+          duration: 0.38,
+          ease: "power3.out"
+        });
+      }
+    };
+
+    moveIndicator(false);
+    const onResize = () => moveIndicator(true);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [activeTab, currentLang, diaryCount]);
 
   return (
-    <header className="sticky top-0 z-40 w-full apple-glass-bar backdrop-blur-xl border-b transition-colors">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        {/* START SIDE: BRAND IDENTITY */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#ff6947] to-[#ff3b30] flex items-center justify-center p-1.5 shadow-sm shadow-[#ff3b30]/20">
-            <img
-              src="/apple-scan-logo.png"
-              alt="NutriScan"
-              className="w-full h-full object-contain filter brightness-0 invert drop-shadow-sm"
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-sm sm:text-base tracking-tight text-[var(--apple-text-primary)]">
-              {isFa ? "نوتری‌اسکن" : "NutriScan"}
-            </span>
-            <span className="text-[10px] text-[var(--apple-text-tertiary)] -mt-0.5 hidden xs:inline">
-              {isFa ? "پایشگر هوشمند تغذیه" : "Calorie & Macro Tracker"}
-            </span>
-          </div>
-        </div>
+    <header className="sticky top-0 z-40 w-full apple-glass-bar border-b border-[var(--ns-border)] transition-colors">
+      <div className="w-full px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
+        {/* LEFT: Architectural Wordmark */}
+        <button
+          type="button"
+          onClick={() => setActiveTab?.("scan")}
+          className="flex items-center shrink-0 cursor-pointer focus-visible:outline-none"
+        >
+          <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[var(--ns-ink)] leading-none">
+            {isFa ? "نوتری‌اسکن" : "NUTRISCAN"}
+          </span>
+        </button>
 
-        {/* END SIDE: STATUS & MINIMAL CONTROLS */}
+        {/* CENTER: Horizontal Full-Height Tab Rail with GSAP Sliding Underline */}
+        {setActiveTab && (
+          <nav
+            ref={navContainerRef}
+            role="tablist"
+            aria-label={isFa ? "ناوبری اصلی" : "Main navigation"}
+            className="hidden lg:flex items-center gap-1 relative h-full"
+          >
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  ref={(el) => {
+                    btnRefs.current[item.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`h-full px-5 inline-flex items-center gap-2 text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "text-[var(--ns-ink)] font-semibold"
+                      : "text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.count !== undefined && item.count > 0 && (
+                    <span className="text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-[2px] bg-[var(--ns-surface-secondary)] text-[var(--ns-ink-secondary)]">
+                      {item.count > 99 ? "99+" : formatNumber(item.count, isFa)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 h-[2px] bg-[var(--ns-accent)] pointer-events-none opacity-0"
+            />
+          </nav>
+        )}
+
+        {/* RIGHT: Live Readout + Sharp Controls */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* DAILY CALORIE QUICK GLANCE PILL */}
-          <Button
-            variant="secondary"
-            size="sm"
+          <button
+            type="button"
             onClick={onOpenDiary}
             aria-label={
               isFa
-                ? `مشاهده یادداشت روزانه: ${formatNumber(dailyTotals.calories, true)} از ${formatNumber(userProfile.calorieGoal, true)} کالری`
-                : `View diary: ${formatNumber(dailyTotals.calories, false)} of ${formatNumber(userProfile.calorieGoal, false)} kcal`
+                ? `مشاهده یادداشت: ${formatNumber(dailyTotals.calories, true)} از ${formatNumber(userProfile.calorieGoal, true)} کالری`
+                : `Open diary: ${formatNumber(dailyTotals.calories, false)} of ${formatNumber(userProfile.calorieGoal, false)} kcal`
             }
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 rounded-full text-xs"
+            className="hidden sm:inline-flex items-center gap-2 px-3 h-9 border border-[var(--ns-border)] rounded-[4px] hover:border-[var(--ns-accent)] text-xs transition-colors cursor-pointer"
           >
-            <Flame className="w-3.5 h-3.5 text-[#ff3b30]" />
-            <span className="font-semibold text-[var(--apple-text-primary)] tabular-nums">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--ns-accent)]" />
+            <span className="font-display font-bold text-[var(--ns-ink)] tabular-nums">
               {formatNumber(dailyTotals.calories, isFa)}
             </span>
-            <span className="text-[var(--apple-text-tertiary)] font-normal">/</span>
-            <span className="text-[var(--apple-text-secondary)] tabular-nums">
+            <span className="text-[var(--ns-ink-tertiary)]">/</span>
+            <span className="text-[var(--ns-ink-secondary)] tabular-nums">
               {formatNumber(userProfile.calorieGoal, isFa)}
             </span>
-            <span className="text-[10px] text-[var(--apple-text-tertiary)]">
+            <span className="text-[11px] text-[var(--ns-ink-tertiary)]">
               {isFa ? "کالری" : "kcal"}
             </span>
-          </Button>
+          </button>
 
-          {/* THEME SEGMENTED CONTROL WITH SHADCN TOOLTIPS */}
+          {/* Theme Switcher */}
           <TooltipProvider>
             <div
               role="radiogroup"
-              aria-label={isFa ? "انتخاب پوسته" : "Theme selection"}
-              className="apple-segmented-container p-1 h-9 items-center"
+              aria-label={isFa ? "انتخاب پوسته" : "Theme"}
+              className="inline-flex items-center border border-[var(--ns-border)] rounded-[4px] p-0.5 h-9"
             >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={themeMode === "light"}
-                    onClick={() => onSelectTheme("light")}
-                    aria-label={isFa ? "روشن" : "Light"}
-                    className={`p-1.5 rounded-full transition-all cursor-pointer ${
-                      themeMode === "light"
-                        ? "bg-[var(--apple-surface)] text-[var(--apple-text-primary)] shadow-sm"
-                        : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-                    }`}
-                  >
-                    <Sun className="w-3.5 h-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <span>{isFa ? "روشن" : "Light"}</span>
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={themeMode === "dark"}
-                    onClick={() => onSelectTheme("dark")}
-                    aria-label={isFa ? "تیره" : "Dark"}
-                    className={`p-1.5 rounded-full transition-all cursor-pointer ${
-                      themeMode === "dark"
-                        ? "bg-[var(--apple-surface)] text-[var(--apple-text-primary)] shadow-sm"
-                        : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-                    }`}
-                  >
-                    <Moon className="w-3.5 h-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <span>{isFa ? "تیره" : "Dark"}</span>
-                </TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={themeMode === "system"}
-                    onClick={() => onSelectTheme("system")}
-                    aria-label={isFa ? "خودکار بر اساس دستگاه" : "Auto / System"}
-                    className={`p-1.5 rounded-full transition-all cursor-pointer ${
-                      themeMode === "system"
-                        ? "bg-[var(--apple-surface)] text-[var(--apple-text-primary)] shadow-sm"
-                        : "text-[var(--apple-text-secondary)] hover:text-[var(--apple-text-primary)]"
-                    }`}
-                  >
-                    <Laptop className="w-3.5 h-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <span>{isFa ? "خودکار بر اساس سیستم" : "System Theme"}</span>
-                </TooltipContent>
-              </Tooltip>
+              {(
+                [
+                  { id: "light" as const, icon: Sun, label: isFa ? "روشن" : "Light" },
+                  { id: "dark" as const, icon: Moon, label: isFa ? "تیره" : "Dark" },
+                  { id: "system" as const, icon: Laptop, label: isFa ? "خودکار" : "System" }
+                ]
+              ).map(({ id, icon: ThemeIcon, label }) => (
+                <Tooltip key={id}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={themeMode === id}
+                      onClick={() => onSelectTheme(id)}
+                      aria-label={label}
+                      className={`w-8 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
+                        themeMode === id
+                          ? "bg-[var(--ns-ink)] text-[var(--ns-surface)]"
+                          : "text-[var(--ns-ink-secondary)] hover:text-[var(--ns-ink)]"
+                      }`}
+                    >
+                      <ThemeIcon className="w-3.5 h-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <span>{label}</span>
+                  </TooltipContent>
+                </Tooltip>
+              ))}
             </div>
           </TooltipProvider>
 
-          {/* LANGUAGE TOGGLE PILL */}
-          <Button
-            variant="secondary"
-            size="sm"
+          {/* Language Toggle */}
+          <button
+            type="button"
             onClick={onToggleLanguage}
             aria-label={isFa ? "تغییر زبان به انگلیسی" : "Switch language to Persian"}
-            className="rounded-full px-3 text-xs font-semibold gap-1.5"
+            className="h-9 px-3 rounded-[4px] border border-[var(--ns-border)] hover:border-[var(--ns-ink)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ns-ink)] transition-colors cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 text-[var(--apple-text-secondary)]" />
-            <span>{isFa ? "ENG" : "فا"}</span>
-          </Button>
+            <Globe className="w-3.5 h-3.5 text-[var(--ns-accent)]" />
+            <span>{isFa ? "EN" : "FA"}</span>
+          </button>
         </div>
       </div>
     </header>

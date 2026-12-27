@@ -1,5 +1,5 @@
 import React from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "../icons";
 import { Button } from "../ui/button";
 
 interface AppleStepperProps {
@@ -50,7 +50,7 @@ export const AppleStepper: React.FC<AppleStepperProps> = ({
         onClick={handleMinus}
         disabled={!canDecrease}
         aria-label={ariaLabelMinus}
-        className="w-8 h-8 rounded-full"
+        className="w-8 h-8 rounded-[3px]"
       >
         <Minus className="w-3.5 h-3.5 stroke-[2.2]" />
       </Button>
@@ -61,7 +61,7 @@ export const AppleStepper: React.FC<AppleStepperProps> = ({
         onClick={handlePlus}
         disabled={!canIncrease}
         aria-label={ariaLabelPlus}
-        className="w-8 h-8 rounded-full"
+        className="w-8 h-8 rounded-[3px]"
       >
         <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
       </Button>

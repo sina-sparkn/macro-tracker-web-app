@@ -22,7 +22,7 @@ export function formatSmartPrice(
       : 230000;
   const isFa = userProfile?.language === "fa";
 
-  if (userProfile?.currency === "USD") {
+  if (userProfile?.currency === "USD" || !isFa) {
     let valUsd = priceUSD && priceUSD > 0 ? priceUSD : priceToman ? priceToman / rate : 0;
     if (valUsd <= 0) return null;
     return `$${(valUsd * tierMult).toFixed(2)}`;

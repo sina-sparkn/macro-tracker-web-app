@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Plus, Minus, Droplets } from "lucide-react";
+import { Plus, Minus, Droplets } from "../icons";
 import { formatNumber } from "../../utils/formatters";
 import { Button } from "../ui/button";
 
@@ -37,14 +37,14 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-[#0284c7]/10 dark:bg-[#32ade6]/15 flex items-center justify-center text-[#0284c7] dark:text-[#32ade6]">
+          <div className="w-7 h-7 rounded-full bg-[var(--macro-water-bg)] flex items-center justify-center text-[var(--ns-aqua)]">
             <Droplets className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-semibold text-[var(--apple-text-primary)]">
-              {isFa ? "آب مصرفی" : "Water Intake"}
+            <h4 className="text-xs font-semibold text-[var(--ns-ink)]">
+              {isFa ? "آب مصرفی" : "Water intake"}
             </h4>
-            <span className="text-[11px] text-[var(--apple-text-secondary)] tabular-nums">
+            <span className="text-[11px] text-[var(--ns-ink-secondary)] tabular-nums">
               {isFa
                 ? `${formatNumber(currentMl, true)} از ${formatNumber(targetMl, true)} میلی‌لیتر`
                 : `${formatNumber(currentMl, false)} of ${formatNumber(targetMl, false)} ml`}
@@ -53,7 +53,7 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
         </div>
 
         {/* Glasses ratio badge */}
-        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#0284c7]/10 dark:bg-[#32ade6]/15 text-[#0284c7] dark:text-[#32ade6] tabular-nums">
+        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--macro-water-bg)] text-[var(--ns-aqua)] tabular-nums">
           {isFa
             ? `${formatNumber(safeTotal, true)} / ${formatNumber(safeTarget, true)} لیوان`
             : `${formatNumber(safeTotal, false)} / ${formatNumber(safeTarget, false)} gl`}
@@ -75,11 +75,11 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
           return (
             <div
               key={idx}
-              className={`h-2.5 rounded-full transition-all duration-300 ease-out ${
-                isFilled
-                  ? "bg-[#0284c7] dark:bg-[#32ade6] shadow-sm shadow-[#0284c7]/20"
-                  : "bg-black/[0.06] dark:bg-white/[0.08]"
-              }`}
+              className="h-2.5 rounded-full transition-transform duration-300 ease-out"
+              style={{
+                backgroundColor: isFilled ? "var(--ns-aqua)" : "var(--ns-border)",
+                transform: isFilled ? "scaleY(1.1)" : "scaleY(1)"
+              }}
             />
           );
         })}
@@ -113,7 +113,12 @@ export const WaterTracker: React.FC<WaterTrackerProps> = ({
             onClick={handlePlus}
             disabled={safeTotal >= 10}
             aria-label={isFa ? "نوشیدن ۱ لیوان آب (+۲۵۰ میلی‌لیتر)" : "Drink 1 glass (+250ml)"}
-            className="h-8 px-3 rounded-full flex items-center gap-1.5 bg-[#0284c7]/10 hover:bg-[#0284c7]/20 dark:bg-[#32ade6]/15 dark:hover:bg-[#32ade6]/25 text-[#0284c7] dark:text-[#32ade6] font-medium text-xs border border-[#0284c7]/20 dark:border-[#32ade6]/25"
+            className="h-8 px-3 rounded-full flex items-center gap-1.5 font-medium text-xs border"
+            style={{
+              backgroundColor: "var(--macro-water-bg)",
+              color: "var(--ns-aqua)",
+              borderColor: "color-mix(in srgb, var(--ns-aqua) 28%, transparent)"
+            }}
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="tabular-nums font-semibold">

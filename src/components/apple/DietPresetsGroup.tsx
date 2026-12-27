@@ -1,6 +1,6 @@
 import React from "react";
 import { formatNumber } from "../../utils/formatters";
-import { Scale, TrendingDown, Dumbbell, Flame, Check } from "lucide-react";
+import { Scale, TrendingDown, Dumbbell, Flame, Check } from "../icons";
 import { Badge } from "../ui/badge";
 
 export type PresetId = "balanced" | "weight-loss" | "muscle" | "keto";
@@ -97,10 +97,10 @@ export const DietPresetsGroup: React.FC<DietPresetsGroupProps> = ({
             role="radio"
             aria-checked={isSelected}
             onClick={() => onSelectPreset(preset.id)}
-            className={`w-full p-3 sm:p-4.5 rounded-2xl text-start transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 sm:gap-3 relative focus-visible:outline-hidden ${
+            className={`w-full p-3.5 sm:p-4.5 rounded-[18px] text-start transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 sm:gap-3 relative focus-visible:outline-hidden ${
               isSelected
-                ? "bg-[var(--apple-surface)] border-2 border-[#ff3b30] shadow-md shadow-[#ff3b30]/15"
-                : "bg-[var(--apple-surface)] border-2 border-[var(--apple-border)] hover:border-[var(--apple-border-strong)] hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                ? "bg-[var(--ns-surface)] border-2 border-[var(--ns-accent)] shadow-md shadow-[var(--ns-accent-glow)]"
+                : "bg-[var(--ns-surface)] border border-[var(--ns-border)] hover:border-[var(--ns-border-strong)]"
             }`}
           >
             {/* Top Row: Icon + Preset Name + Check Badge */}
@@ -136,10 +136,10 @@ export const DietPresetsGroup: React.FC<DietPresetsGroupProps> = ({
 
             {/* Middle: Hero Calorie Target */}
             <div className="flex items-baseline gap-1 my-0.5">
-              <span className="text-lg sm:text-2xl font-extrabold text-[var(--apple-text-primary)] tabular-nums">
+              <span className="font-display text-xl sm:text-2xl font-bold text-[var(--ns-ink)] tabular-nums">
                 {formatNumber(preset.calories, isFa)}
               </span>
-              <span className="text-[10px] sm:text-xs font-medium text-[var(--apple-text-tertiary)]">
+              <span className="text-[11px] font-medium text-[var(--ns-ink-tertiary)]">
                 {isFa ? "کالری" : "kcal"}
               </span>
             </div>

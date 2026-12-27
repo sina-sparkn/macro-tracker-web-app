@@ -1,6 +1,5 @@
 import React from "react";
-import { Plus, Utensils } from "lucide-react";
-import { FoodLogItem } from "../../types";
+import { Plus } from "../icons";
 import {
   Dialog,
   DialogContent,
@@ -61,8 +60,6 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
   setManualCarbs,
   manualFat,
   setManualFat,
-  manualSodium,
-  setManualSodium,
   manualServingSize,
   setManualServingSize,
   manualPriceToman,
@@ -72,46 +69,54 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
         dir={isFa ? "rtl" : "ltr"}
-        className="max-w-xl max-h-[90dvh] p-0 overflow-hidden flex flex-col rounded-t-[32px] sm:rounded-[28px] border-[var(--apple-border)]"
+        className="max-w-2xl w-[94vw] max-h-[90dvh] p-0 gap-0 overflow-hidden flex flex-col rounded-[4px] border-[var(--ns-border-strong)] bg-[var(--ns-surface)]"
       >
-        {/* Mobile Drag Handle */}
-        <div className="w-10 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto mt-3 sm:hidden" />
+        {/* TOP SPLIT HEADER */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-[var(--ns-border)] shrink-0">
+          <DialogHeader className="sm:col-span-8 p-5 sm:p-6 pe-14 sm:pe-6 text-start space-y-1">
+            <span className="text-xs font-semibold text-[var(--ns-accent)]">
+              {isFa ? "ثبت دستی" : "Manual entry"}
+            </span>
+            <DialogTitle className="font-display font-extrabold text-2xl tracking-tight text-[var(--ns-ink)] leading-tight">
+              {isFa ? "ثبت وعده در تاریخ دلخواه" : "Record meal"}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[var(--ns-ink-secondary)]">
+              {isFa ? "ثبت مستقیم وعده غذایی در دفترچه" : "Log a past or planned meal directly to your diary"}
+            </DialogDescription>
+          </DialogHeader>
 
-        {/* Modal Header */}
-        <DialogHeader className="p-5 sm:p-6 border-b border-[var(--apple-border)] text-start relative">
-          <div className="flex items-center gap-2.5 pr-10 sm:pr-12 rtl:pr-0 rtl:pl-10 sm:rtl:pl-12">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#ff6947] to-[#ff3b30] flex items-center justify-center text-white shadow-xs shrink-0">
-              <Utensils className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <div className="min-w-0">
-              <DialogTitle className="font-bold text-base sm:text-lg text-[var(--apple-text-primary)]">
-                {isFa ? "ثبت وعده در تاریخ دلخواه" : "Record Meal on Custom Date"}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-[var(--apple-text-secondary)] mt-0.5">
-                {isFa ? "ثبت دستی وعده غذایی در تقویم" : "Manually log a past or planned meal"}
-              </DialogDescription>
+          {/* Live Calories Readout Slab */}
+          <div className="sm:col-span-4 ns-cobalt-slab p-5 sm:p-6 flex sm:flex-col justify-between items-baseline sm:items-start text-white border-t sm:border-t-0 border-[var(--ns-border)]">
+            <span className="relative z-10 text-xs text-white/75">
+              {isFa ? "کالری ثبتی" : "Meal energy"}
+            </span>
+            <div className="relative z-10 flex items-baseline gap-1.5 sm:mt-2">
+              <span className="font-display font-extrabold text-3xl sm:text-4xl tabular-nums leading-none">
+                {manualCalories || "0"}
+              </span>
+              <span className="text-xs text-white/80">{isFa ? "کالری" : "kcal"}</span>
             </div>
           </div>
-        </DialogHeader>
+        </div>
 
-        {/* Modal Form */}
-        <form onSubmit={onSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs">
+        {/* ARCHITECTURAL FORM */}
+        <form onSubmit={onSubmit} className="overflow-y-auto flex-1 flex flex-col">
           {/* Date & Time */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "تاریخ ثبت وعده" : "Date"}
+          <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ns-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ns-border)]">
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "تاریخ ثبت" : "Date"}
               </label>
               <Input
                 type="date"
                 required
                 value={manualDate}
                 onChange={(e) => setManualDate(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl"
+                className="h-10 rounded-[3px] text-sm sm:text-xs"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
                 {isFa ? "ساعت مصرف" : "Time"}
               </label>
               <Input
@@ -119,45 +124,46 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 required
                 value={manualTime}
                 onChange={(e) => setManualTime(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl"
+                className="h-10 rounded-[3px] text-sm sm:text-xs"
               />
             </div>
           </div>
 
-          {/* Dish Name & Brand */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "نام وعده غذایی *" : "Meal Name *"}
+          {/* Meal Name & Origin */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ns-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ns-border)]">
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "نام وعده غذایی *" : "Meal name *"}
               </label>
               <Input
                 type="text"
                 required
                 value={manualProductName}
                 onChange={(e) => setManualProductName(e.target.value)}
-                placeholder={isFa ? "مثال: چلو جوجه کباب زعفرانی" : "e.g. Grilled Chicken & Rice"}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl"
+                placeholder={isFa ? "مثال: چلو جوجه کباب" : "e.g. Grilled chicken & rice"}
+                className="h-10 rounded-[3px] text-sm sm:text-xs"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "برند یا رستوران" : "Brand / Origin"}
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "برند یا منشأ" : "Brand / origin"}
               </label>
               <Input
                 type="text"
                 value={manualBrand}
                 onChange={(e) => setManualBrand(e.target.value)}
-                placeholder={isFa ? "مثال: خانگی / رستورانی" : "e.g. Homemade / Restaurant"}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl"
+                placeholder={isFa ? "مثال: خانگی / رستورانی" : "e.g. Homemade / restaurant"}
+                className="h-10 rounded-[3px] text-sm sm:text-xs"
               />
             </div>
           </div>
 
-          {/* Macros Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "کالری کل *" : "Calories *"}
+          {/* Macro Input Strip with Pigment Bars */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-[var(--ns-border)] divide-x divide-y sm:divide-y-0 divide-[var(--ns-border)]">
+            <div className="p-4 sm:px-5 flex flex-col gap-2">
+              <span className="h-[3px] w-7 bg-[var(--ns-accent)]" />
+              <label className="text-[11px] font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "کالری *" : "Calories *"}
               </label>
               <Input
                 type="number"
@@ -165,11 +171,12 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 min="0"
                 value={manualCalories}
                 onChange={(e) => setManualCalories(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs font-bold text-[#ff3b30] rounded-xl tabular-nums"
+                className="h-10 rounded-[3px] font-display text-base font-bold tabular-nums"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
+            <div className="p-4 sm:px-5 flex flex-col gap-2">
+              <span className="h-[3px] w-7 bg-[var(--ns-cobalt)]" />
+              <label className="text-[11px] font-medium text-[var(--ns-ink-secondary)]">
                 {isFa ? "پروتئین (g)" : "Protein (g)"}
               </label>
               <Input
@@ -178,11 +185,12 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 step="0.1"
                 value={manualProtein}
                 onChange={(e) => setManualProtein(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs font-semibold text-[#0a84ff] rounded-xl tabular-nums"
+                className="h-10 rounded-[3px] font-display text-base font-bold tabular-nums"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
+            <div className="p-4 sm:px-5 flex flex-col gap-2">
+              <span className="h-[3px] w-7 bg-[var(--ns-saffron)]" />
+              <label className="text-[11px] font-medium text-[var(--ns-ink-secondary)]">
                 {isFa ? "کربوهیدرات (g)" : "Carbs (g)"}
               </label>
               <Input
@@ -191,11 +199,12 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 step="0.1"
                 value={manualCarbs}
                 onChange={(e) => setManualCarbs(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs font-semibold text-[#ff9f0a] rounded-xl tabular-nums"
+                className="h-10 rounded-[3px] font-display text-base font-bold tabular-nums"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
+            <div className="p-4 sm:px-5 flex flex-col gap-2">
+              <span className="h-[3px] w-7 bg-[var(--ns-ruby)]" />
+              <label className="text-[11px] font-medium text-[var(--ns-ink-secondary)]">
                 {isFa ? "چربی (g)" : "Fat (g)"}
               </label>
               <Input
@@ -204,28 +213,28 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 step="0.1"
                 value={manualFat}
                 onChange={(e) => setManualFat(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs font-semibold text-[#ff375f] rounded-xl tabular-nums"
+                className="h-10 rounded-[3px] font-display text-base font-bold tabular-nums"
               />
             </div>
           </div>
 
-          {/* Secondary Details: Serving Size & Price */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "اندازه سهم" : "Serving Size"}
+          {/* Serving Size & Price */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ns-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ns-border)]">
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "اندازه سهم" : "Serving size"}
               </label>
               <Input
                 type="text"
                 value={manualServingSize}
                 onChange={(e) => setManualServingSize(e.target.value)}
-                placeholder={isFa ? "مثال: ۱ بشقاب (۳۵۰ گرم)" : "1 plate (350g)"}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl"
+                placeholder={isFa ? "۱ بشقاب (۳۵۰ گرم)" : "1 plate (350g)"}
+                className="h-10 rounded-[3px] text-sm sm:text-xs font-semibold"
               />
             </div>
-            <div>
-              <label className="font-medium text-[var(--apple-text-secondary)] mb-1 block">
-                {isFa ? "برآورد هزینه (تومان)" : "Estimated Price (Toman)"}
+            <div className="p-4 sm:px-6 flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-[var(--ns-ink-secondary)]">
+                {isFa ? "برآورد هزینه (تومان)" : "Estimated price (Toman)"}
               </label>
               <Input
                 type="number"
@@ -233,27 +242,27 @@ export const MealDrawerModal: React.FC<MealDrawerModalProps> = ({
                 step="1000"
                 value={manualPriceToman}
                 onChange={(e) => setManualPriceToman(e.target.value)}
-                className="h-11 px-3.5 text-base sm:text-xs rounded-xl tabular-nums"
+                className="h-10 rounded-[3px] text-sm sm:text-xs tabular-nums"
               />
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="pt-3 border-t border-[var(--apple-border)] flex items-center justify-between gap-3">
+          {/* Sharp Architectural Footer */}
+          <div className="px-5 sm:px-6 py-4 bg-[var(--ns-surface)] flex items-center justify-between gap-3 shrink-0">
             <Button
-              variant="secondary"
+              variant="outline"
               type="button"
               onClick={onClose}
-              className="px-5 py-3 text-xs sm:text-sm font-medium rounded-full"
+              className="h-12 px-5 text-xs sm:text-sm font-semibold rounded-[4px]"
             >
               {isFa ? "انصراف" : "Cancel"}
             </Button>
             <Button
               type="submit"
-              className="flex-1 py-3 text-xs sm:text-sm font-semibold shadow-md rounded-full"
+              className="flex-1 h-12 px-6 text-xs sm:text-sm font-bold rounded-[4px]"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>{isFa ? "ثبت این وعده در یادداشت" : "Save Meal to Diary"}</span>
+              <span>{isFa ? "ذخیره در یادداشت" : "Save meal to diary"}</span>
             </Button>
           </div>
         </form>

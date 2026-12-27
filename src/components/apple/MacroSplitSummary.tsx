@@ -1,6 +1,6 @@
 import React from "react";
 import { formatNumber } from "../../utils/formatters";
-import { Info, CheckCircle2, AlertCircle } from "lucide-react";
+import { Info, CheckCircle2, AlertCircle } from "../icons";
 import { Badge } from "../ui/badge";
 
 interface MacroSplitSummaryProps {
@@ -71,23 +71,20 @@ export const MacroSplitSummary: React.FC<MacroSplitSummaryProps> = ({
       </div>
 
       {/* Segmented Stacked Progress Bar */}
-      <div className="w-full h-2.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden flex flex-row rtl:flex-row shadow-xs">
-        {/* Protein (Blue) */}
+      <div className="w-full h-2.5 rounded-full bg-[var(--ns-border)] overflow-hidden flex flex-row rtl:flex-row">
         <div
-          style={{ width: `${proteinPct}%` }}
-          className="h-full bg-[#0a84ff] transition-[width] duration-300 ease-out"
+          style={{ width: `${proteinPct}%`, backgroundColor: "var(--ns-cobalt)" }}
+          className="h-full transition-[width] duration-300 ease-out"
           title={`${isFa ? "پروتئین" : "Protein"}: ${proteinPct}%`}
         />
-        {/* Carbs (Amber) */}
         <div
-          style={{ width: `${carbsPct}%` }}
-          className="h-full bg-[#ff9f0a] transition-[width] duration-300 ease-out"
+          style={{ width: `${carbsPct}%`, backgroundColor: "var(--ns-saffron)" }}
+          className="h-full transition-[width] duration-300 ease-out"
           title={`${isFa ? "کربوهیدرات" : "Carbs"}: ${carbsPct}%`}
         />
-        {/* Fat (Pink) */}
         <div
-          style={{ width: `${fatPct}%` }}
-          className="h-full bg-[#ff375f] transition-[width] duration-300 ease-out"
+          style={{ width: `${fatPct}%`, backgroundColor: "var(--ns-ruby)" }}
+          className="h-full transition-[width] duration-300 ease-out"
           title={`${isFa ? "چربی" : "Fat"}: ${fatPct}%`}
         />
       </div>
@@ -97,42 +94,42 @@ export const MacroSplitSummary: React.FC<MacroSplitSummaryProps> = ({
         <div className="flex flex-wrap items-center gap-3.5">
           {/* Protein */}
           <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <span className="w-2 h-2 rounded-full bg-[#0a84ff] shrink-0" />
-            <span className="font-medium text-[var(--apple-text-secondary)]">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "var(--ns-cobalt)" }} />
+            <span className="font-medium text-[var(--ns-ink-secondary)]">
               {isFa ? "پروتئین:" : "Protein:"}
             </span>
-            <span className="font-semibold text-[var(--apple-text-primary)]">
+            <span className="font-semibold text-[var(--ns-ink)]">
               {formatNumber(proteinPct, isFa)}٪
             </span>
-            <span className="text-[11px] text-[var(--apple-text-tertiary)] hidden xs:inline">
+            <span className="text-[11px] text-[var(--ns-ink-tertiary)] hidden xs:inline">
               ({formatNumber(proteinKcal, isFa)} {isFa ? "کالری" : "kcal"})
             </span>
           </div>
 
           {/* Carbs */}
           <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <span className="w-2 h-2 rounded-full bg-[#ff9f0a] shrink-0" />
-            <span className="font-medium text-[var(--apple-text-secondary)]">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "var(--ns-saffron)" }} />
+            <span className="font-medium text-[var(--ns-ink-secondary)]">
               {isFa ? "کربوهیدرات:" : "Carbs:"}
             </span>
-            <span className="font-semibold text-[var(--apple-text-primary)]">
+            <span className="font-semibold text-[var(--ns-ink)]">
               {formatNumber(carbsPct, isFa)}٪
             </span>
-            <span className="text-[11px] text-[var(--apple-text-tertiary)] hidden xs:inline">
+            <span className="text-[11px] text-[var(--ns-ink-tertiary)] hidden xs:inline">
               ({formatNumber(carbsKcal, isFa)} {isFa ? "کالری" : "kcal"})
             </span>
           </div>
 
           {/* Fat */}
           <div className="inline-flex items-center gap-1.5 tabular-nums">
-            <span className="w-2 h-2 rounded-full bg-[#ff375f] shrink-0" />
-            <span className="font-medium text-[var(--apple-text-secondary)]">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: "var(--ns-ruby)" }} />
+            <span className="font-medium text-[var(--ns-ink-secondary)]">
               {isFa ? "چربی:" : "Fat:"}
             </span>
-            <span className="font-semibold text-[var(--apple-text-primary)]">
+            <span className="font-semibold text-[var(--ns-ink)]">
               {formatNumber(fatPct, isFa)}٪
             </span>
-            <span className="text-[11px] text-[var(--apple-text-tertiary)] hidden xs:inline">
+            <span className="text-[11px] text-[var(--ns-ink-tertiary)] hidden xs:inline">
               ({formatNumber(fatKcal, isFa)} {isFa ? "کالری" : "kcal"})
             </span>
           </div>

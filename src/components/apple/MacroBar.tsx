@@ -13,22 +13,19 @@ interface MacroBarProps {
 
 const MACRO_CONFIG: Record<
   MacroType,
-  { colorClass: string; bgClass: string; dotColor: string }
+  { fillVar: string; trackVar: string }
 > = {
   protein: {
-    colorClass: "bg-[#007aff] dark:bg-[#0a84ff]",
-    bgClass: "bg-[#007aff]/10 dark:bg-[#0a84ff]/15",
-    dotColor: "#0a84ff"
+    fillVar: "var(--ns-cobalt)",
+    trackVar: "var(--macro-protein-bg)"
   },
   carbs: {
-    colorClass: "bg-[#d97706] dark:bg-[#ff9f0a]",
-    bgClass: "bg-[#d97706]/10 dark:bg-[#ff9f0a]/15",
-    dotColor: "#ff9f0a"
+    fillVar: "var(--ns-saffron)",
+    trackVar: "var(--macro-carbs-bg)"
   },
   fat: {
-    colorClass: "bg-[#e11d48] dark:bg-[#ff375f]",
-    bgClass: "bg-[#e11d48]/10 dark:bg-[#ff375f]/15",
-    dotColor: "#ff375f"
+    fillVar: "var(--ns-ruby)",
+    trackVar: "var(--macro-fat-bg)"
   }
 };
 
@@ -39,37 +36,34 @@ export const MacroBar: React.FC<MacroBarProps> = ({
   goal,
   isFa = false
 }) => {
-  const [animatedWidth, setAnimatedWidth] = useState(0);
+  const [animatedPct, setAnimatedPct] = useState(0);
   const cfg = MACRO_CONFIG[type];
-
   const percent = goal > 0 ? Math.min(Math.round((current / goal) * 100), 100) : 0;
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setAnimatedWidth(percent);
-    }, 120);
-    return () => clearTimeout(timeout);
+    const raf = requestAnimationFrame(() => setAnimatedPct(percent));
+    return () => cancelAnimationFrame(raf);
   }, [percent]);
 
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {/* Label and Ratio */}
       <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5 font-medium text-[var(--apple-text-secondary)]">
+        <div className="flex items-center gap-2 font-medium text-[var(--ns-ink-secondary)]">
           <span
             className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: cfg.dotColor }}
+            style={{ backgroundColor: cfg.fillVar }}
           />
           <span>{label}</span>
         </div>
-        <span className="font-medium text-[var(--apple-text-primary)] tabular-nums">
+        <span className="font-semibold text-[var(--ns-ink)] tabular-nums">
           {formatMacroRatio(current, goal, isFa)}
         </span>
       </div>
 
-      {/* Slim rounded progress bar filling from right in RTL, from left in LTR */}
+      {/* Compositor-only scaleX bar fill for 60fps */}
       <div
-        className={`w-full h-2 rounded-full overflow-hidden ${cfg.bgClass} relative`}
+        className="w-full h-1.5 rounded-full overflow-hidden relative"
+        style={{ backgroundColor: cfg.trackVar }}
         role="progressbar"
         aria-valuenow={current}
         aria-valuemin={0}
@@ -77,9 +71,11 @@ export const MacroBar: React.FC<MacroBarProps> = ({
         aria-label={`${label}: ${current} / ${goal}`}
       >
         <div
-          className={`h-full rounded-full transition-all duration-700 ease-out ${cfg.colorClass}`}
+          className="h-full w-full rounded-full origin-left rtl:origin-right"
           style={{
-            width: `${animatedWidth}%`
+            backgroundColor: cfg.fillVar,
+            transform: `scaleX(${animatedPct / 100})`,
+            transition: "transform 0.75s cubic-bezier(0.22, 1, 0.36, 1)"
           }}
         />
       </div>

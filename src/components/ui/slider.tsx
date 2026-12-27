@@ -25,7 +25,7 @@ const Slider = React.forwardRef<
         return "bg-[#30d158]";
       case "calorie":
       default:
-        return "bg-gradient-to-r from-[#ff6947] to-[#ff3b30]";
+        return "bg-[var(--ns-accent)]";
     }
   };
 
