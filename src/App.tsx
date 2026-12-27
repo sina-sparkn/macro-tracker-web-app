@@ -1534,23 +1534,71 @@ export default function App() {
 
         {/* SCANNING ANALYSIS OVERLAY */}
         {isScanning && (
-          <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-full max-w-xs bg-[var(--ns-surface)] border border-[var(--ns-border-strong)] rounded-[4px] p-7 flex flex-col items-center gap-4 shadow-2xl">
-              <div className="relative w-12 h-12 border border-[var(--ns-border-strong)] flex items-center justify-center">
-                <div className="w-7 h-7 border-2 border-[var(--ns-border)] border-t-[var(--ns-accent)] animate-spin" />
-                <Sparkles className="w-3.5 h-3.5 text-[var(--ns-accent)] absolute" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5"
+          >
+            <div className="w-full max-w-md border border-white/15 rounded-[4px] overflow-hidden shadow-2xl">
+              {/* Solid Klein Ultramarine Slab */}
+              <div className="ns-cobalt-slab p-7 sm:p-8 flex flex-col gap-7 text-white">
+                <div className="relative z-10 flex items-center justify-between text-xs border-b border-white/20 pb-3.5">
+                  <span className="inline-flex items-center gap-2 font-medium text-white/85">
+                    <span className="w-2 h-2 bg-white animate-pulse" />
+                    <span>{isFa ? "اسکن زنده" : "Optical scan"}</span>
+                  </span>
+                  <span className="font-bold tabular-nums text-white">
+                    {String((scanStep % 4) + 1).padStart(2, "0")} / 04
+                  </span>
+                </div>
+
+                <div className="relative z-10 flex flex-col gap-2.5">
+                  <h3 className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-[0.95]">
+                    {isFa ? "در حال تحلیل" : "ANALYZING"}
+                    <br />
+                    {isFa ? "تصویر." : "FRAME."}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/80 min-h-[2.5rem] leading-relaxed">
+                    {getLoaderMessage()}
+                  </p>
+                </div>
+
+                {/* 4-segment architectural progress rail */}
+                <div className="relative z-10 grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <div key={idx} className="h-[3px] bg-white/25 overflow-hidden relative">
+                      {idx < scanStep % 4 && <div className="absolute inset-0 bg-white" />}
+                      {idx === scanStep % 4 && (
+                        <div className="absolute inset-y-0 left-0 w-1/2 bg-white animate-loading-progress" />
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <h3 className="font-display font-bold text-base text-[var(--ns-ink)] tracking-tight">
-                {isFa ? "در حال تحلیل تصویر..." : "Analyzing frame..."}
-              </h3>
-
-              <p className="text-xs text-[var(--ns-ink-secondary)] min-h-[2rem] leading-relaxed">
-                {getLoaderMessage()}
-              </p>
-
-              <div className="w-full bg-[var(--ns-border)] h-[2px] overflow-hidden relative">
-                <div className="h-full bg-[var(--ns-accent)] w-24 absolute left-0 top-0 animate-loading-progress" />
+              {/* Clean bottom step strip */}
+              <div className="bg-[var(--ns-surface)] border-t border-[var(--ns-border)] grid grid-cols-4 divide-x divide-[var(--ns-border)] text-center">
+                {(isFa
+                  ? ["اتصال", "تصویر", "متن", "تغذیه"]
+                  : ["Connect", "Image", "Read", "Macros"]
+                ).map((label, idx) => {
+                  const active = idx === scanStep % 4;
+                  const done = idx < scanStep % 4;
+                  return (
+                    <span
+                      key={label}
+                      className={`py-3 text-[11px] font-semibold transition-colors ${
+                        active
+                          ? "text-[var(--ns-accent)] bg-[var(--ns-accent-soft)]/50"
+                          : done
+                          ? "text-[var(--ns-ink)]"
+                          : "text-[var(--ns-ink-tertiary)]"
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
